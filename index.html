@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aviator Pro (Ultimate Admin)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* --- CORE STYLES --- */
+        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; font-family: 'Roboto', sans-serif; }
+        body { background-color: #000 !important; color: white; margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+        /* --- ANIMATIONS FOR MODALS --- */
+        @keyframes popIn { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes spin-slow { 100% { transform: rotate(360deg); } }
+
+        /* --- AUTH STYLE --- */
+        #authOverlay { 
+            position: fixed; inset: 0; background: #000; z-index: 5000; 
+            display: flex; align-items: center; justify-content: center; 
+            overflow: hidden;
+        }
+        
+        #authCanvas {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1; background: radial-gradient(circle at center, #1a0510 0%, #000 100%);
+        }
+        .auth-box { 
+            width: 85%; max-width: 350px; 
+            background: rgba(18, 18, 18, 0.75); padding: 30px 20px; border-radius: 15px; 
+            border: 1px solid rgba(233, 30, 99, 0.3); text-align: center; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8); backdrop-filter: blur(8px); 
+            z-index: 10; position: relative;
+        }
+        .auth-logo { color: #e91e63; font-size: 32px; font-weight: bold; font-style: italic; margin-bottom: 20px; display: block; text-shadow: 0 0 10px rgba(233, 30, 99, 0.5); }
+        .auth-inp { width: 100%; padding: 12px; margin-bottom: 15px; background: rgba(0,0,0,0.5); border: 1px solid #444; border-radius: 8px; color: white; font-size: 16px; outline: none; }
+        .auth-btn { width: 100%; padding: 12px; background: linear-gradient(45deg, #e91e63, #c2185b); color: white; border: none; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; margin-bottom: 10px; box-shadow: 0 4px 15px rgba(233, 30, 99, 0.3); }
+        .auth-link { color: #aaa; font-size: 14px; cursor: pointer; text-decoration: underline; }
+        .hidden { display: none !important; }
+
+        /* --- NOTICE BAR --- */
+        .notice-bar { background: linear-gradient(90deg, #ff9800, #ff5722); color: #000; font-weight: bold; font-size: 13px; padding: 5px 0; overflow: hidden; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.3); z-index: 25; }
+        .notice-content { display: inline-block; padding-left: 100%; animation: scroll-left 16s linear infinite; }
+        .notice-content:hover { animation-play-state: paused; }
+        @keyframes scroll-left { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
+        /* --- PROMO BANNER --- */
+        .promo-banner {
+            position: relative;
+            width: 100%;
+            background: #111;
+            border-bottom: 2px solid #e91e63;
+            z-index: 19;
+            flex-shrink: 0;
+        }
+        .promo-banner a { display: block; width: 100%; }
+        .promo-banner img {
+            width: 100%;
+            height: auto;
+            max-height: 80px;
+            object-fit: cover;
+            display: block;
+        }
+        .close-banner {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(255, 0, 0, 0.8);
+            color: white;
+            width: 22px;
+            height: 22px;
+            text-align: center;
+            line-height: 22px;
+            border-radius: 50%;
+            font-size: 14px;
+            cursor: pointer;
+            z-index: 20;
+            border: 1px solid white;
+            font-weight: bold;
+        }
+
+        /* --- HEADER & MENU --- */
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; background-color: #121212; border-bottom: 1px solid #222; height: 50px; flex-shrink: 0; z-index: 20; }
+        .logo { color: #e91e63; font-weight: 700; font-size: 24px; font-style: italic; letter-spacing: 0.5px; text-shadow: 0 0 5px rgba(233, 30, 99, 0.4); }
+        .balance-box { color: #28a745; font-weight: bold; font-size: 15px; border: 1px solid #333; padding: 5px 15px; border-radius: 20px; cursor: pointer; background: #1a1a1a; }
+        
+        .menu-btn { font-size: 24px; color: #777; cursor: pointer; position: relative; }
+        .db-dot { position: absolute; top: 0; right: -2px; width: 8px; height: 8px; background-color: #4cd137; border-radius: 50%; box-shadow: 0 0 5px #4cd137; animation: pulse-dot 1.5s infinite; border: 1px solid #000; }
+        @keyframes pulse-dot { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1); } }
+
+        /* --- SIDE MENU --- */
+        .side-menu { position: fixed; top: 0; left: -250px; width: 250px; height: 100%; background: #1a1a1a; z-index: 2000; box-shadow: 2px 0 10px rgba(0,0,0,0.5); transition: 0.3s; padding: 20px; }
+        .side-menu.open { left: 0; }
+        .menu-header { font-size: 18px; font-weight: bold; color: white; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+        .avatar-circle { 
+            width: 35px; height: 35px; background: #e91e63; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; font-weight: bold; 
+            font-size: 18px; cursor: pointer;
+            overflow: hidden; 
+        }
+        .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+        .menu-item { padding: 12px; margin-bottom: 5px; cursor: pointer; border-radius: 5px; color: #ddd; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+        .menu-item:hover { background: #333; color: white; }
+        .overlay-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1500; }
+
+        /* --- GAME & HUD --- */
+        .hud-stats { position: absolute; top: 10px; right: 10px; background: rgba(0, 0, 0, 0.6); padding: 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); z-index: 15; display: flex; flex-direction: column; gap: 5px; min-width: 100px; backdrop-filter: blur(2px); }
+        .hud-row { display: flex; justify-content: space-between; font-size: 11px; gap: 10px; }
+        .hud-val { font-weight: bold; } .s-red { color: #ff4d4d; } .s-green { color: #4cd137; }
+        .history-bar { background-color: #0f0f0f; padding: 5px 10px; display: flex; gap: 8px; overflow-x: auto; font-size: 11px; height: 36px; align-items: center; flex-shrink: 0; border-bottom: 1px solid #222; }
+        .hist-pill { padding: 3px 10px; border-radius: 12px; font-weight: bold; background: #1a1a1a; color: #ddd; min-width: 40px; text-align: center; border: 1px solid #333; }
+        .h-blue { color: #3498db; } .h-purple { color: #9b59b6; } .h-pink { color: #e91e63; }
+        .game-stage { flex: 1; position: relative; background: radial-gradient(circle at 50% 100%, #2a0a1d 0%, #000 80%); display: flex; justify-content: center; align-items: center; overflow: hidden; min-height: 200px; }
+        .sunburst { position: absolute; width: 200%; height: 200%; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.03) 0deg 10deg, transparent 10deg 20deg); animation: rotate 100s linear infinite; pointer-events: none; }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .big-multiplier { font-size: 60px; font-weight: 900; color: white; z-index: 10; text-shadow: 0 0 20px rgba(0,0,0,0.8); letter-spacing: -1px; }
+        .crashed-text { color: #e91e63 !important; text-shadow: 0 0 15px #e91e63 !important; transform: scale(1.1); transition: 0.2s; }
+        .loading-text { font-size: 20px; color: #aaa; font-weight: 400; letter-spacing: 1px; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+        .plane-container { position: absolute; bottom: 0; left: 0; width: 0%; height: 0%; z-index: 5; will-change: width, height, transform; transition: width 0.1s linear, height 0.1s linear; }
+        .plane-container.fly-away { transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.5s ease-out !important; transform: translate(200%, -200%) scale(0.5) !important; opacity: 0 !important; }
+        
+        .plane-trail { 
+            position: absolute; top: 100%; right: 0; width: 300px; height: 100px; 
+            background: linear-gradient(to top left, rgba(255, 0, 66, 0.1), rgba(255, 0, 66, 0.8)); 
+            transform-origin: bottom left;
+            transform: rotate(-30deg) translateY(-20px);
+            filter: blur(5px); 
+            z-index: -1; 
+        }
+        
+        .plane-shadow { width: 100%; height: 100%; background: linear-gradient(to bottom, rgba(233, 30, 99, 0.15) 0%, rgba(0,0,0,0) 100%); border-top: 2px solid rgba(233, 30, 99, 0.6); border-top-right-radius: 100% 100px; box-shadow: 0 -2px 15px rgba(255, 0, 66, 0.2); }
+        .plane-wrapper { position: absolute; top: -40px; right: -45px; width: 90px; height: 90px; transition: transform 0.1s cubic-bezier(0,0,0.2,1); filter: drop-shadow(0 0 10px rgba(255, 0, 66, 0.9)); }
+        .propeller { transform-origin: 15px 35px; animation: spin 0.05s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .controls-area { background-color: #0e0e0e; padding: 5px 10px; display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; border-top: 1px solid #333; }
+        .bet-card { background-color: #1a1a1a; border-radius: 10px; padding: 8px; border: 1px solid #333; position: relative; }
+        .control-row { display: flex; gap: 8px; height: 45px; }
+        .stepper-box { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+        .stepper { display: flex; background: #000; border-radius: 6px; border: 1px solid #444; height: 28px; align-items: center; overflow: hidden; }
+        .step-btn { width: 30px; height: 100%; border: none; background: #222; color: #ccc; font-size: 18px; cursor: pointer; }
+        .bet-input { flex: 1; background: transparent; border: none; color: white; text-align: center; font-weight: bold; font-size: 14px; outline: none; }
+        .pills-row { display: flex; gap: 3px; }
+        .pill { flex: 1; background: #2a2a2a; color: #aaa; border: none; border-radius: 4px; font-size: 9px; padding: 3px 0; cursor: pointer; }
+        .main-btn { flex: 1; background: linear-gradient(180deg, #4cd137 0%, #28a745 100%); box-shadow: 0 4px 0 #1e7e34; border: none; border-radius: 8px; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.1s; }
+        .main-btn:active { transform: translateY(2px); box-shadow: none; }
+        .btn-lbl { font-size: 14px; font-weight: 700; text-transform: uppercase; }
+        .live-money { font-size: 16px; font-weight: 900; color: #222; margin-top: 2px; }
+        .btn-val { font-size: 11px; font-weight: 500; margin-top: 2px; color: rgba(255,255,255,0.9); }
+        .btn-orange { background: linear-gradient(180deg, #ffc107 0%, #ff9800 100%); box-shadow: 0 4px 0 #e65100; color: #111; }
+        .btn-red { background: linear-gradient(180deg, #ff4d4d 0%, #d63031 100%); box-shadow: 0 4px 0 #c0392b; }
+        .btn-waiting { background: #333; box-shadow: none; color: #888; cursor: default; border: 1px solid #444; }
+        .live-stats-panel { flex: 1; background: #121212; border-top: 2px solid #222; display: flex; flex-direction: column; overflow: hidden; }
+        .stats-header { display: flex; justify-content: space-between; padding: 8px 15px; background: #1a1a1a; font-size: 12px; color: #aaa; border-bottom: 1px solid #333; }
+        .list-header { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 5px 15px; background: #000; font-size: 10px; color: #777; text-transform: uppercase; }
+        .stats-list { flex: 1; overflow-y: auto; padding: 0 10px; }
+        .bet-row { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 6px 5px; border-bottom: 1px solid #222; font-size: 12px; align-items: center; }
+        .user-col { display: flex; align-items: center; gap: 5px; color: #ccc; }
+        .bet-list-avatar { width: 18px; height: 18px; border-radius: 50%; background: #e91e63; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; overflow: hidden; }
+        .bet-list-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .bet-col { color: white; font-weight: bold; } .mult-col { text-align: right; color: #aaa; }
+        .cashed-out { color: #28a745; background: rgba(40, 167, 69, 0.1); padding: 2px 6px; border-radius: 10px; display: inline-block; font-weight: bold; }
+        .summary-bar { display: flex; justify-content: space-around; padding: 8px; background: #080808; font-size: 11px; border-top: 1px solid #222; }
+        .summ-item { text-align: center; } .summ-lbl { color: #666; font-size: 9px; display: block; } .summ-val { font-weight: bold; font-size: 13px; }
+        #banOverlay, #offlineOverlay, .modal, #paymentOverlay { display: none; position: fixed; inset: 0; z-index: 5000; background: rgba(0,0,0,0.9); align-items: center; justify-content: center; }
+        #banOverlay { z-index: 10000; flex-direction: column; text-align: center; }
+        .ban-box { border: 1px solid #e91e63; padding: 20px; border-radius: 15px; background: #000; width: 90%; max-width: 350px; box-shadow: 0 0 20px rgba(233, 30, 99, 0.3); }
+        .ban-icon { font-size: 50px; margin-bottom: 10px; }
+        .ban-title { color: #e91e63; font-size: 24px; font-weight: 900; text-transform: uppercase; margin-bottom: 10px; }
+        #offlineOverlay { flex-direction: column; text-align: center; }
+        .wifi-icon { font-size: 50px; margin-bottom: 20px; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+        
+        /* 🔥 CHAT & TELEGRAM BUTTONS */
+        .chat-float-btn { position: fixed; bottom: 20px; left: 20px; width: 50px; height: 50px; background: #e91e63; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer; box-shadow: 0 4px 15px rgba(233, 30, 99, 0.4); z-index: 4000; }
+        
+        .telegram-float-btn {
+            position: fixed; bottom: 80px; left: 20px; 
+            width: 50px; height: 50px;
+            background: #0088cc; 
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; z-index: 4000;
+            box-shadow: 0 4px 15px rgba(0, 136, 204, 0.4);
+            transition: transform 0.2s;
+        }
+        .telegram-float-btn:active { transform: scale(0.9); }
+        .telegram-float-btn svg { width: 28px; height: 28px; fill: white; margin-right: 2px; margin-top: 2px; }
+
+        .chat-window { position: fixed; bottom: 140px; left: 20px; width: 300px; height: 400px; background: #1a1a1a; border-radius: 12px; border: 1px solid #333; display: none; flex-direction: column; z-index: 4000; box-shadow: 0 5px 20px rgba(0,0,0,0.5); overflow: hidden; }
+        .chat-header { padding: 10px 15px; background: #222; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 14px; }
+        .chat-tabs { display: flex; gap: 10px; }
+        .c-tab { cursor: pointer; padding: 2px 5px; color: #aaa; border-radius: 4px; font-size: 12px; }
+        .c-tab.active { background: #e91e63; color: white; }
+        .chat-msgs { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+        .chat-inp-area { padding: 10px; background: #222; border-top: 1px solid #333; display: flex; gap: 5px; }
+        .chat-inp { flex: 1; padding: 8px; border-radius: 5px; border: 1px solid #444; background: #000; color: white; outline: none; font-size: 13px; }
+        .chat-send { padding: 8px 12px; background: #e91e63; border: none; border-radius: 5px; color: white; cursor: pointer; }
+        .msg-bubble { background: #333; padding: 5px 10px; border-radius: 8px; max-width: 85%; font-size: 12px; line-height: 1.4; align-self: flex-start; }
+        .msg-bubble.me { background: #007bff; color: white; align-self: flex-end; }
+        .msg-name { font-size: 10px; color: #aaa; margin-bottom: 2px; display: block; }
+        .pg-container { width: 100%; max-width: 450px; padding: 15px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; background: #f0f4f8; color: #333; }
+        .pg-search-bar { width: 100%; background: white; padding: 12px 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; justify-content: space-between; color: #555; margin-bottom: 20px; }
+        .pg-method-btn { background: white; border: 1px solid #ddd; border-radius: 8px; padding: 15px; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; width: 100%; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: 0.2s; }
+        .pg-payment-card { color: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); position: relative; width: 100%; }
+        .pg-bkash-theme { background-color: #e2136e; } .pg-nagad-theme { background-color: #ec1c24; } .pg-upay-theme { background-color: #0082c5; }
+        .pg-input-field { width: 100%; padding: 12px; border-radius: 5px; border: none; outline: none; font-size: 14px; margin-bottom: 15px; }
+        .pg-instruction-list { font-size: 12px; line-height: 1.6; margin: 15px 0; padding-left: 20px; }
+        .pg-yellow-text { color: #ffeb3b; font-weight: bold; }
+        .pg-verify-btn { width: 100%; padding: 12px; background: #b00e53; color: white; border: none; border-radius: 5px; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 20px; }
+        .pg-nagad-theme .pg-verify-btn { background: #b91218; }
+        .pg-back-btn { margin-bottom: 10px; cursor: pointer; color: #555; font-size: 14px; display: inline-block; }
+        .pg-profile-pic { width: 80px; height: 80px; border-radius: 50%; border: 2px solid #3b82f6; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px auto; background: white; font-weight: bold; color: #333; }
+        .pg-profile-name { font-size: 18px; font-weight: bold; color: #444; margin-bottom: 30px; }
+        .pg-section-header { background: #0056b3; color: white; padding: 10px; border-radius: 5px; margin-bottom: 15px; font-size: 14px; width: 100%; text-align: center; }
+        .pg-logo-text { font-weight: bold; font-size: 24px; display: flex; align-items: center; gap: 5px; }
+        .modal-box { background: #1e1e1e; padding: 25px; border-radius: 12px; text-align: center; border: 1px solid #444; width: 85%; max-width: 350px; }
+        .modal-inp { padding: 12px; width: 100%; background: #000; border: 1px solid #555; color: white; text-align: center; margin-bottom: 10px; border-radius: 5px; font-size: 16px; }
+        .modal-btn { padding: 10px; cursor: pointer; background: #28a745; border: none; color: white; font-weight: bold; width: 100%; border-radius: 5px; font-size: 16px; margin-top: 5px; }
+        .wid-method-box { display: flex; gap: 10px; margin-bottom: 15px; justify-content: center; }
+        .wid-opt { flex: 1; padding: 10px; border: 1px solid #333; border-radius: 8px; cursor: pointer; transition: 0.2s; background: #111; text-align: center; color: #aaa; }
+        .wid-opt.active { border-color: #4cd137; background: #1a1a1a; color: white; box-shadow: 0 0 10px rgba(76, 209, 55, 0.2); }
+        .wid-logo-txt { font-weight: bold; font-size: 18px; display: block; margin-bottom: 2px; }
+        .wid-status-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+        .wid-status-table th { color: #777; padding: 5px; border-bottom: 1px solid #333; }
+        .wid-status-table td { color: white; padding: 8px 5px; border-bottom: 1px solid #222; }
+        .st-pending { color: #ff9800; font-weight: bold; } .st-approved { color: #4cd137; font-weight: bold; } .st-rejected { color: #ff4d4d; font-weight: bold; }
+        .ref-code-box { background: #000; border: 1px dashed #e91e63; padding: 10px; border-radius: 8px; font-size: 20px; font-weight: bold; color: #e91e63; margin: 10px 0; cursor: pointer; letter-spacing: 2px; }
+        .ref-stat-row { display: flex; justify-content: space-between; margin: 15px 0; padding: 10px; background: #222; border-radius: 5px; }
+        .ref-stat-item { text-align: center; width: 48%; }
+        .ref-stat-lbl { font-size: 12px; color: #aaa; display: block; }
+        .ref-stat-val { font-size: 18px; font-weight: bold; color: white; }
+
+        .referred-user-list { 
+            max-height: 150px; 
+            overflow-y: auto; 
+            background: #111; 
+            border-radius: 5px; 
+            padding: 5px; 
+            border: 1px solid #333; 
+            margin-top: 15px;
+        }
+        .referred-user-item {
+            padding: 8px 10px; 
+            border-bottom: 1px solid #222; 
+            font-size: 13px; 
+            color: #ddd; 
+            display: flex; 
+            justify-content: space-between;
+            flex-wrap: wrap; 
+        }
+        .referred-user-item:last-child { border-bottom: none; }
+        .referred-user-balance {
+            font-size: 13px;
+            color: #4cd137;
+            font-weight: bold;
+        }
+        
+        #historyTable { width: 100%; text-align: left; font-size: 13px; color: #ccc; border-collapse: collapse; }
+        #historyTable th { border-bottom: 1px solid #444; padding: 8px; color: #777; font-size: 11px; text-transform: uppercase; }
+        #historyTable td { border-bottom: 1px solid #333; padding: 10px 8px; }
+
+        .auto-cashout-box {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 8px;
+            padding-top: 5px;
+            border-top: 1px solid #222;
+        }
+        .auto-cashout-box .inp {
+            flex: 1;
+            padding: 5px;
+            font-size: 12px;
+            height: 30px;
+        }
+        .auto-cashout-box button {
+            padding: 5px 10px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 80px;
+        }
+        .btn-autoon { background: #4cd137; color: white; }
+        .btn-autooff { background: #e91e63; color: white; }
+
+    </style>
+</head>
+<body>
+
+<!-- HIDDEN FILE INPUT for Profile Pic -->
+<input type="file" id="profilePicInput" accept="image/*" style="display:none;" onchange="window.handleProfilePicUpload(event)">
+
+<!-- NETWORK ERROR -->
+<div id="offlineOverlay">
+    <div class="wifi-icon">📶</div>
+    <div style="color:white; font-size:18px; font-weight:bold">Connection Lost</div>
+    <div style="color:#aaa; font-size:14px; margin-top:5px">Waiting for network...</div>
+</div>
+
+<!-- AUTH SCREEN (WITH ANIMATION) -->
+<div id="authOverlay">
+    <canvas id="authCanvas"></canvas>
+    <div class="auth-box">
+        <span class="auth-logo">Aviator</span>
+        <div id="loginForm">
+            <input type="email" id="loginEmail" class="auth-inp" placeholder="Email" autocomplete="email">
+            <input type="password" id="loginPass" class="auth-inp" placeholder="Password" autocomplete="current-password">
+            <button class="auth-btn" onclick="window.doLogin()">Login</button>
+            <div class="auth-link" onclick="window.toggleAuth('signup')">Create new account</div>
+            <div class="auth-link" style="margin-top: 10px;" onclick="window.toggleAuth('forgot')">Forgot Password?</div>
+        </div>
+        <div id="signupForm" class="hidden">
+            <input type="text" id="regName" class="auth-inp" placeholder="Your Name" autocomplete="name">
+            <!-- PHONE NUMBER FIELD -->
+            <input type="tel" id="regPhone" class="auth-inp" placeholder="Phone Number (01xxxxxxxxx)" autocomplete="tel">
+            <input type="email" id="regEmail" class="auth-inp" placeholder="Email" autocomplete="email">
+            <input type="password" id="regPass" class="auth-inp" placeholder="Password" autocomplete="new-password">
+            <input type="text" id="regRef" class="auth-inp" placeholder="Referral Code (Optional)" style="border-color:#28a745;">
+            <button class="auth-btn" onclick="window.doSignup()">Sign Up</button>
+            <div class="auth-link" onclick="window.toggleAuth('login')">Already have account? Login</div>
+        </div>
+        
+        <!-- FORGOT PASSWORD FORM -->
+        <div id="forgotPasswordForm" class="hidden"> 
+            <input type="email" id="forgotEmail" class="auth-inp" placeholder="Enter your email">
+            <button class="auth-btn" onclick="window.doForgotPassword()">SEND RESET LINK</button>
+            <div class="auth-link" style="color:#4cd137; margin-top:10px;">✅ Check your email inbox (and spam) for the reset link.</div>
+            <div class="auth-link" style="margin-top: 10px;" onclick="window.toggleAuth('login')">Back to Login</div>
+        </div>
+    </div>
+</div>
+
+<!-- BAN OVERLAY WITH BKASH SYSTEM AND APPEAL FIELDS -->
+<div id="banOverlay">
+    <div class="ban-box">
+        <div class="ban-icon">🚫</div>
+        <div class="ban-title">ACCOUNT BANNED</div>
+        <div id="banMsgBody">
+            <p style="color:#aaa; font-size:13px; margin: 10px 0;">
+                আপনার অ্যাকাউন্টটি নিষিদ্ধ করা হয়েছে। পুনরায় চালু করতে 
+                <span id="adminUnbanFee" style="color:#e2136e; font-weight:bold; font-size:15px">0</span> টাকা
+                নিচের নাম্বারে <b style="color:#fff">Send Money</b> করুন।
+            </p>
+            <div style="background:#fff; color:#333; padding:10px; border-radius:5px; display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; border-left: 5px solid #e2136e;">
+                <div style="display:flex; flex-direction:column; text-align:left;">
+                    <span style="font-size:10px; color:#e2136e; font-weight:bold;">bKash Personal</span>
+                    <span id="adminUnbanNumber" style="font-size:18px; font-weight:bold; letter-spacing:1px;">Loading...</span>
+                </div>
+                <button onclick="window.copyUnbanNum()" style="background:#e2136e; color:white; border:none; padding:5px 10px; border-radius:3px; cursor:pointer; font-weight:bold;">COPY</button>
+            </div>
+            
+            <input type="text" id="unbanDeviceModel" class="pg-input-field" placeholder="ডিভাইস মডেল (Device Model & Brand)" style="background:#222; color:#fff; border:1px solid #444; text-align:center; margin-bottom:10px;">
+            <input type="text" id="unbanTrxInput" class="pg-input-field" placeholder="Enter Transaction ID" style="background:#222; color:#fff; border:1px solid #444; text-align:center;">
+            <textarea id="unbanDescription" class="pg-input-field" placeholder="Description (বিস্তারিত লিখুন কেন আনব্যান করা উচিত)" rows="3" style="background:#222; color:#fff; border:1px solid #444; text-align:center; margin-bottom:15px; padding: 10px; resize: none;"></textarea>
+
+            <button onclick="window.submitUnbanRequest()" class="pg-verify-btn" style="background:#e2136e; margin-top:5px; box-shadow: 0 4px 0 #b00e53;">SUBMIT UNBAN REQUEST</button>
+        </div>
+        <div onclick="window.doLogout()" class="contact-btn" style="background:#333; margin-top:15px; font-size:12px; padding:8px 20px; display:inline-block; cursor:pointer;">LOGOUT</div>
+    </div>
+</div>
+
+<!-- MAIN UI -->
+<div class="header">
+    <div class="logo">Aviator</div>
+    <div class="balance-box" onclick="window.openPaymentGateway()">৳ <span id="balance">...</span></div>
+    <div class="menu-btn" onclick="window.toggleMenu()">
+        ☰ <div class="db-dot"></div>
+    </div>
+</div>
+
+<!-- NOTICE BAR -->
+<div class="notice-bar"><div class="notice-content" id="noticeText">স্বাগতম! আমাদের গেম এ জয়েন করার জন্য ধন্যবাদ।</div></div>
+
+<!-- PROMO BANNER -->
+<div id="promoBanner" class="promo-banner">
+    <div class="close-banner" onclick="document.getElementById('promoBanner').style.display='none'">✖</div>
+    <!-- Replace the src with your actual banner image URL -->
+    <a href="https://t.me/YourChannel" target="_blank">
+        <img src="https://via.placeholder.com/400x60/e91e63/ffffff?text=JOIN+OFFICIAL+TELEGRAM+CHANNEL" alt="Promo Banner">
+    </a>
+</div>
+
+<!-- SIDE MENU -->
+<div class="overlay-bg" id="menuOverlay" onclick="window.toggleMenu()"></div>
+<div class="side-menu" id="sideMenu">
+    <div class="menu-header"><div class="avatar-circle" id="menuAvatar" onclick="document.getElementById('profilePicInput').click()">U</div><span id="menuUserName">User</span></div>
+    <div class="menu-item" onclick="window.copyRefCode()" style="background:#222; border:1px dashed #4cd137; justify-content:center; flex-direction:column; gap:2px; margin-bottom:15px; cursor:copy;">
+        <span style="font-size:10px; color:#aaa">MY REFERRAL CODE</span><span id="sideMenuRefCode" style="font-weight:bold; font-size:16px; color:#4cd137">LOADING...</span>
+    </div>
+    <!-- Monthly Income in Menu -->
+    <div class="menu-item" style="color:#ffc107;">📅 Monthly Income: ৳<span id="menuMonthlyInc">0.00</span></div>
+    <!-- User Search Menu -->
+    <div class="menu-item" onclick="window.openSearchPlayerModal(); window.toggleMenu()" style="color:#00bcd4;">🔍 Search Player</div>
+    
+    <div class="menu-item" onclick="window.openPaymentGateway(); window.toggleMenu()">💰 Deposit Funds</div>
+    <div class="menu-item" onclick="window.openWithdraw(); window.toggleMenu()">🏦 Withdraw Funds</div>
+    <div class="menu-item" onclick="window.openWithdrawHistory(); window.toggleMenu()">📝 Withdraw History</div>
+    <div class="menu-item" onclick="window.openHistoryModal(); window.toggleMenu()">📜 Game History</div>
+    <div class="menu-item" onclick="window.openReferralModal(); window.toggleMenu()" style="color:#4cd137;">📢 Invite Friends</div>
+    <div class="menu-item" id="lastRoundStatsMenu" onclick="window.openLastRoundStats(); window.toggleMenu()" style="color:#ff9800; display:none;">📈 Last Round Stats (Admin)</div>
+    <div class="menu-item" id="leaderBalanceCheckMenu" onclick="window.openUserManagement(); window.toggleMenu()" style="color:#007bff; display:none;">⚡ Admin: Manage Users</div>
+    <div class="menu-item" onclick="window.openEmailChange(); window.toggleMenu()" style="color:#00e676;">📧 Change Email</div>
+    <div class="menu-item" onclick="window.openPasswordChange(); window.toggleMenu()" style="color:#9b59b6;">🔒 Change Password</div>
+    <div class="menu-item" onclick="window.doLogout()" style="color:#e91e63">🔒 Logout</div>
+</div>
+
+<!-- GAME AREA -->
+<div class="hud-stats">
+    <div class="hud-row"><span class="hud-lbl">Loss:</span><span class="hud-val s-red" id="lossDisp">0.00</span></div>
+    <div class="hud-row"><span class="hud-lbl">Profit:</span><span class="hud-val s-green" id="profitDisp">0.00</span></div>
+</div>
+<div class="history-bar" id="historyBar"></div>
+<div class="game-stage">
+    <div class="sunburst"></div>
+    <div class="plane-container" id="planeArea">
+        <div class="plane-shadow"></div><div class="plane-trail"></div>
+        <div class="plane-wrapper" id="planeIcon">
+            <svg viewBox="0 0 120 70" fill="none"><g class="propeller"><rect x="10" y="20" width="4" height="30" fill="#ddd" rx="2" /><rect x="2" y="33" width="20" height="4" fill="#ddd" rx="2" /><circle cx="12" cy="35" r="3" fill="#888" /></g><path d="M15 35 C15 35 30 25 50 25 L90 28 C100 29 110 35 110 35 C110 35 100 41 90 42 L50 45 C30 45 15 35 15 35 Z" fill="#ff0042"/><path d="M45 28 L65 5 L85 28 Z" fill="#D90036"/><path d="M50 42 L65 55 L80 42 Z" fill="#A60028"/><path d="M95 30 L110 15 L108 35 Z" fill="#ff0042"/><path d="M55 25 Q 65 20 75 26" fill="#333" /><path d="M20 35 L40 35" stroke="rgba(255,255,255,0.3)" stroke-width="2"/></svg>
+        </div>
+    </div>
+    <div class="big-multiplier" id="multiplier"><span class="loading-text">PLACE BET</span></div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls-area">
+    <div class="bet-card" id="card1">
+        <div class="control-row">
+            <div class="stepper-box"><div class="stepper"><button class="step-btn" onclick="window.adjBet(1, -10)">−</button><input type="number" class="bet-input" id="inp1" value="10.00" readonly><button class="step-btn" onclick="window.adjBet(1, 10)">+</button></div></div>
+            <button class="main-btn" id="btn1" onclick="window.handleBtn(1)"><span class="btn-lbl">BET</span><span class="btn-val" id="val1">10.00 BDT</span></button>
+        </div>
+        <div class="pills-row" style="margin-top:5px; justify-content:space-between"><button class="pill" onclick="window.setBet(1, 100)">100</button><button class="pill" onclick="window.setBet(1, 1000)">1k</button><button class="pill" onclick="window.setBet(1, 5000)">5k</button><button class="pill" onclick="window.setBet(1, 10000)">10k</button></div>
+        <div class="auto-cashout-box">
+            <span style="font-size:12px; color:#aaa; margin-right:5px;">Auto @</span>
+            <input type="number" id="autoCashoutInp1" class="inp" placeholder="2.00" value="2.00" step="0.01">
+            <button id="autoCashoutBtn1" class="btn-autoon" onclick="window.toggleAutoCashout(1)">ON</button>
+        </div>
+    </div>
+    <div class="bet-card" id="card2">
+        <div class="control-row">
+            <div class="stepper-box"><div class="stepper"><button class="step-btn" onclick="window.adjBet(2, -10)">−</button><input type="number" class="bet-input" id="inp2" value="20.00" readonly><button class="step-btn" onclick="window.adjBet(2, 10)">+</button></div></div>
+            <button class="main-btn" id="btn2" onclick="window.handleBtn(2)"><span class="btn-lbl">BET</span><span class="btn-val" id="val2">20.00 BDT</span></button>
+        </div>
+        <div class="pills-row" style="margin-top:5px; justify-content:space-between"><button class="pill" onclick="window.setBet(2, 100)">100</button><button class="pill" onclick="window.setBet(2, 1000)">1k</button><button class="pill" onclick="window.setBet(2, 5000)">5k</button><button class="pill" onclick="window.setBet(2, 10000)">10k</button></div>
+        <div class="auto-cashout-box">
+            <span style="font-size:12px; color:#aaa; margin-right:5px;">Auto @</span>
+            <input type="number" id="autoCashoutInp2" class="inp" placeholder="3.00" value="3.00" step="0.01">
+            <button id="autoCashoutBtn2" class="btn-autoon" onclick="window.toggleAutoCashout(2)">ON</button>
+        </div>
+    </div>
+</div>
+
+<!-- LIVE STATS -->
+<div class="live-stats-panel">
+    <div class="stats-header"><div>ALL BETS <span class="total-bets-count" id="totalBetsCount">(0)</span></div><div><span class="s-green" id="winCountDisp">0 Won</span> | <span class="s-red" id="loseCountDisp">0 Lost</span></div></div>
+    <div class="list-header"><div>User</div><div>Bet</div><div style="text-align:right">Mult / Win</div></div>
+    <div class="stats-list" id="betsList"></div>
+    <div class="summary-bar">
+        <div class="summ-item"><span class="summ-lbl">TOTAL BETS</span><span class="summ-val" id="totalBetMoney">৳ 0</span></div>
+        <div class="summ-item"><span class="summ-lbl">TOTAL PAID</span><span class="summ-val s-green" id="totalPaidMoney">৳ 0</span></div>
+        <div class="summ-item"><span class="summ-lbl">MAYER (LOST)</span><span class="summ-val s-red" id="totalLostMoney">৳ 0</span></div>
+    </div>
+</div>
+
+<!-- MODALS -->
+<div id="withdrawModal" class="modal">
+    <div class="modal-box">
+        <div style="font-size:20px; font-weight:900; margin-bottom:5px; color:white; text-transform:uppercase;">Withdraw Funds</div>
+        <div style="font-size:12px; color:#aaa; margin-bottom:15px">Available Balance: <span style="color:#28a745; font-weight:bold;">৳ <span id="widAvailBal">0.00</span></span></div>
+        <div class="wid-method-box">
+            <div class="wid-opt active" id="opt_bkash" onclick="window.selectWidMethod('bkash')"><span class="wid-logo-txt" style="color:#e2136e">bKash</span></div>
+            <div class="wid-opt" id="opt_nagad" onclick="window.selectWidMethod('nagad')"><span class="wid-logo-txt" style="color:#ec1c24">Nagad</span></div>
+        </div>
+        <input type="number" id="widNumber" class="modal-inp" placeholder="Wallet Number" style="margin-bottom:10px; background:#111; color:#777; border-color:#333;">
+        <input type="number" id="widAmount" class="modal-inp" placeholder="Amount (Min 1000)" style="margin-bottom:15px">
+        <button class="modal-btn" onclick="window.submitWithdraw()">WITHDRAW NOW</button>
+        <button class="modal-btn" style="background:#222; margin-top:10px; border:1px solid #444;" onclick="window.closeWithdraw(); window.openWithdrawHistory()">View History</button>
+        <div style="color:#555; font-size:12px; margin-top:15px; cursor:pointer" onclick="window.closeWithdraw()">Cancel</div>
+    </div>
+</div>
+
+<div id="withdrawHistoryModal" class="modal">
+    <div class="modal-box" style="width:90%; max-width:400px;">
+        <div style="font-size:18px;font-weight:bold;margin-bottom:15px;color:white;">Withdraw History</div>
+        <div style="max-height:300px; overflow-y:auto;"><table class="wid-status-table"><thead><tr><th>Time</th><th>Amount</th><th>Status</th></tr></thead><tbody id="widHistoryBody"></tbody></table></div>
+        <button class="modal-btn" style="background:#444;margin-top:15px" onclick="document.getElementById('withdrawHistoryModal').style.display='none'">Close</button>
+    </div>
+</div>
+
+<div id="depositHistoryModal" class="modal">
+    <div class="modal-box" style="width:90%; max-width:400px;">
+        <div style="font-size:18px;font-weight:bold;margin-bottom:15px;color:white;">Deposit History</div>
+        <div style="max-height:300px; overflow-y:auto;"><table class="wid-status-table"><thead><tr><th>Time</th><th>Amount</th><th>Status</th></tr></thead><tbody id="depHistoryBody"></tbody></table></div>
+        <button class="modal-btn" style="background:#444;margin-top:15px" onclick="document.getElementById('depositHistoryModal').style.display='none'">Close</button>
+    </div>
+</div>
+
+<div id="referralModal" class="modal">
+    <div class="modal-box">
+        <div style="font-size:18px;font-weight:bold;margin-bottom:10px;color:white;">Invite Friends</div>
+        <div class="ref-code-box" id="myRefCode" onclick="window.copyRefCode()">LOADING...</div>
+        <div class="ref-stat-row">
+            <div class="ref-stat-item"><span class="ref-stat-lbl">Invited</span><span class="ref-stat-val" id="refCount">0</span></div>
+            <div class="ref-stat-item"><span class="ref-stat-lbl">Earnings</span><span class="ref-stat-val" style="color:#28a745">৳ <span id="refEarn">0</span></span></div>
+        </div>
+        <button class="modal-btn" id="refWithdrawBtn" style="background:#4cd137; margin-top:15px;" onclick="window.withdrawReferralEarnings()">উইথড্র আর্নিং</button>
+        <div style="margin-top:25px; font-size:16px; font-weight:bold; color:#e91e63; border-top:1px solid #333; padding-top:15px;">রেফার করা ইউজার (ব্যালেন্স সহ)</div>
+        <div class="referred-user-list" id="referredUserList">
+            <div style="color:#aaa; text-align:center; padding:10px;">Loading list...</div>
+        </div>
+        <button class="modal-btn" style="background:#444; margin-top:20px;" onclick="window.closeReferralModal()">Close</button>
+    </div>
+</div>
+
+<div id="historyModal" class="modal">
+    <div class="modal-box" style="width: 90%; max-width: 400px; padding: 20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px"><span style="font-size:18px; font-weight:bold; color:white;">My History</span><span onclick="window.closeHistoryModal()" style="cursor:pointer; font-size:20px; color:#aaa;">✖</span></div>
+        <div style="max-height: 350px; overflow-y: auto;"><table id="historyTable"><thead><tr><th>Time</th><th>Bet</th><th>Multiplier</th><th>Win/Loss</th></tr></thead><tbody id="historyListBody"></tbody></table></div>
+    </div>
+</div>
+
+<!-- 🔥 ADMIN USER MANAGEMENT MODAL (UPDATED FOR FULL LIST) -->
+<div id="userManagementModal" class="modal">
+    <div class="modal-box" style="width: 90%; max-width: 350px;">
+        <div style="font-size:18px;font-weight:bold;margin-bottom:15px;color:#007bff;">⚡ Admin: Manage User</div>
+        
+        <!-- Search -->
+        <input type="text" id="adminSearchInput" class="modal-inp" placeholder="Search by Phone Number" style="margin-bottom:15px;">
+        <button class="modal-btn" style="background:#007bff; margin-bottom:10px;" onclick="window.adminSearchUser()">SEARCH USER</button>
+        
+        <!-- 🔥 NEW: SEE ALL USERS BTN -->
+        <button class="modal-btn" style="background:#9c27b0; margin-bottom:20px; box-shadow: 0 4px 10px rgba(156, 39, 176, 0.4);" onclick="window.adminShowAllUsers()">📋 SEE ALL USERS LIST</button>
+
+        <!-- List Container -->
+        <div id="allUserListContainer" style="display:none; max-height:250px; overflow-y:auto; margin-bottom:15px; background:#111; border:1px solid #333; border-radius:5px; padding:5px;"></div>
+        
+        <div id="adminSearchResult" style="display:none; padding:15px; border:1px solid #333; border-radius:5px; text-align:center;">
+             <div style="font-size:16px; font-weight:bold; color:#fff; margin-bottom:5px;" id="adminResultName">Name</div>
+             <div style="font-size:12px; color:#aaa; margin-bottom:15px;" id="adminResultPhone">Phone</div>
+             
+             <!-- MAIN BALANCE -->
+             <div style="font-size:12px; color:#aaa;">Main Balance</div>
+             <div style="font-size:24px; font-weight:bold; color:#4cd137; margin-bottom:10px;">৳ <span id="adminResultBalance">0.00</span></div>
+             
+             <!-- REFERRAL EARN -->
+             <div style="font-size:12px; color:#aaa;">Referral Earn</div>
+             <div style="font-size:20px; font-weight:bold; color:#ffc107; margin-bottom:15px;">৳ <span id="adminResultRefEarn">0.00</span></div>
+             
+             <input type="number" id="adminAmountInput" placeholder="Amount" class="modal-inp" style="margin-bottom:10px; font-size:14px;">
+             
+             <div style="display:flex; gap:5px; margin-top:5px; justify-content:center;">
+                 <button class="modal-btn" style="background:#28a745; margin:0; flex:1; font-size:12px;" onclick="window.adminUpdateBalance('add', 'main')">Add Main</button>
+                 <button class="modal-btn" style="background:#e91e63; margin:0; flex:1; font-size:12px;" onclick="window.adminUpdateBalance('deduct', 'main')">Cut Main</button>
+             </div>
+             <div style="display:flex; gap:5px; margin-top:5px; justify-content:center;">
+                 <button class="modal-btn" style="background:#ff9800; margin:0; flex:1; font-size:12px;" onclick="window.adminUpdateBalance('add', 'ref')">Add Ref</button>
+                 <button class="modal-btn" style="background:#795548; margin:0; flex:1; font-size:12px;" onclick="window.adminUpdateBalance('deduct', 'ref')">Cut Ref</button>
+             </div>
+
+             <!-- ADMIN SMS SENDING AREA -->
+             <hr style="border: 1px solid #333; margin: 15px 0;">
+             <div style="font-size:14px; color:#aaa; margin-bottom:5px;">Send SMS/Notification</div>
+             <textarea id="adminMsgInput" class="modal-inp" placeholder="Type message here..." rows="3" style="resize:none; font-size:14px;"></textarea>
+             <button class="modal-btn" style="background:#673ab7; margin-top:5px;" onclick="window.adminSendMessage()">SEND NOTIFICATION</button>
+        </div>
+        
+        <button class="modal-btn" style="background:#444; margin-top:20px;" onclick="document.getElementById('userManagementModal').style.display='none'">Close</button>
+    </div>
+</div>
+
+<!-- PUBLIC PLAYER SEARCH MODAL -->
+<div id="searchPlayerModal" class="modal">
+    <div class="modal-box" style="width: 90%; max-width: 350px; border-top: 3px solid #00bcd4;">
+        <div style="font-size:18px; font-weight:bold; margin-bottom:15px; color:#00bcd4;">🔍 Find Player</div>
+        
+        <input type="text" id="publicPlayerSearchInput" class="modal-inp" placeholder="Enter Name or Game ID (Ref Code)" style="margin-bottom:15px;">
+        <button class="modal-btn" style="background:#00bcd4; margin-bottom:20px; color:#000; font-weight:bold;" onclick="window.searchPublicPlayer()">SEARCH</button>
+        
+        <!-- RESULT AREA -->
+        <div id="publicPlayerResult" style="display:none; padding:15px; background:#111; border:1px solid #333; border-radius:8px; text-align:center;">
+             <div id="searchResAvatar" class="avatar-circle" style="margin:0 auto 10px auto; width:50px; height:50px; font-size:20px;">U</div>
+             <div style="font-size:18px; font-weight:bold; color:#fff; margin-bottom:5px;" id="searchResName">Name</div>
+             <div style="font-size:12px; color:#aaa; margin-bottom:5px;">Game ID: <span id="searchResId" style="color:#00bcd4">---</span></div>
+             <div style="font-size:12px; color:#777;">Joined: <span id="searchResJoinDate">Active Player</span></div>
+        </div>
+        
+        <button class="modal-btn" style="background:#444; margin-top:20px;" onclick="document.getElementById('searchPlayerModal').style.display='none'">Close</button>
+    </div>
+</div>
+
+<!-- USER NOTIFICATION MODAL -->
+<div id="notificationModal" class="modal">
+    <div class="modal-box" style="width: 90%; max-width: 350px; border: 1px solid #673ab7;">
+        <div style="font-size:30px; margin-bottom:10px;">📩</div>
+        <div style="font-size:18px; font-weight:bold; margin-bottom:15px; color:#fff;">New Message</div>
+        <div id="notifMsgBody" style="background:#222; padding:15px; border-radius:8px; color:#ddd; font-size:14px; line-height:1.5; text-align:left; margin-bottom:20px; white-space: pre-wrap;"></div>
+        <button class="modal-btn" style="background:#673ab7;" onclick="document.getElementById('notificationModal').style.display='none'">OK, GOT IT</button>
+    </div>
+</div>
+
+<div id="lastRoundStatsModal" class="modal">
+    <div class="modal-box" style="width: 90%; max-width: 350px;">
+        <div style="font-size:18px;font-weight:bold;margin-bottom:15px;color:#ff9800;">📈 Last Round Stats (Admin)</div>
+        <div id="lastRoundStatsResult" style="padding:15px; border:1px solid #333; border-radius:5px; min-height:50px; text-align:left;">
+             <div style="color:#aaa; font-size:14px; margin-bottom:10px;">Last Crash Point: <span id="statCrashPoint" style="font-weight:bold; color:#e91e63;">N/A</span></div>
+             <div style="color:#aaa; font-size:14px;">Total Players Cashed Out: <span id="statCashedPlayers" style="font-weight:bold; color:#4cd137;">0</span></div>
+        </div>
+        <button class="modal-btn" style="background:#444; margin-top:20px;" onclick="document.getElementById('lastRoundStatsModal').style.display='none'">Close</button>
+    </div>
+</div>
+
+<div id="passwordChangeModal" class="modal">
+    <div class="modal-box" style="width: 90%; max-width: 350px;">
+        <div style="font-size:18px;font-weight:bold;margin-bottom:15px;color:#9b59b6;">🔒 Change Password</div>
+        <div style="font-size:12px; color:#aaa; margin-bottom:10px;">You can change password once every 7 days.</div>
+        <input type="password" id="currentPasswordInput" class="modal-inp" placeholder="Current Password" style="margin-bottom:10px;">
+        <input type="password" id="newPasswordInput" class="modal-inp" placeholder="New Password (min 6 chars)" style="margin-bottom:15px;">
+        <button class="modal-btn" style="background:#9b59b6;" onclick="window.submitPasswordChange()">CHANGE PASSWORD</button>
+        <button class="modal-btn" style="background:#444; margin-top:10px;" onclick="document.getElementById('passwordChangeModal').style.display='none'">Cancel</button>
+    </div>
+</div>
+
+<!-- EMAIL CHANGE MODAL -->
+<div id="emailChangeModal" class="modal">
+    <div class="modal-box" style="width: 90%; max-width: 350px;">
+        <div style="font-size:18px;font-weight:bold;margin-bottom:15px;color:#00e676;">📧 Change Email</div>
+        <div style="font-size:12px; color:#aaa; margin-bottom:10px;">You can change email once every 4 days.</div>
+        <input type="password" id="emailChangePass" class="modal-inp" placeholder="Current Password" style="margin-bottom:10px;">
+        <input type="email" id="emailChangeNew" class="modal-inp" placeholder="New Email Address" style="margin-bottom:15px;">
+        <button class="modal-btn" style="background:#00e676; color:#000;" onclick="window.submitEmailChange()">UPDATE EMAIL</button>
+        <button class="modal-btn" style="background:#444; margin-top:10px;" onclick="document.getElementById('emailChangeModal').style.display='none'">Cancel</button>
+    </div>
+</div>
+
+<!-- 🔥 UPDATE MODAL -->
+<div id="updateModal" class="modal" style="background:rgba(0,0,0,0.95); z-index: 9999;">
+    <div class="modal-box" style="width: 90%; max-width: 350px; border: 2px solid #ff9800; animation: popIn 0.3s;">
+        <div style="font-size:40px; margin-bottom:10px;">🚀</div>
+        <div style="font-size:22px; font-weight:900; margin-bottom:10px; color:#ff9800; text-transform:uppercase;">New Update Available!</div>
+        <div style="font-size:14px; color:white; margin-bottom:15px; line-height:1.5;">
+            Version <span id="newVersionNumber" style="color:#4cd137; font-weight:bold;"></span> is now available.
+        </div>
+        <div id="updateMessage" style="font-size:13px; color:#ddd; margin-bottom:20px; background:#222; padding:10px; border-radius:5px;"></div>
+        
+        <a href="#" id="downloadLink" target="_blank" style="text-decoration:none; width:100%;">
+            <button class="modal-btn" style="background:#4cd137; margin-bottom:10px; width:100%; box-shadow:0 4px 10px rgba(76,209,55,0.4);">📥 UPDATE NOW</button>
+        </a>
+        
+        <button id="laterButton" class="modal-btn" style="background:#333; margin-top:0; border:1px solid #555;" onclick="document.getElementById('updateModal').style.display='none'">Remind Me Later</button>
+    </div>
+</div>
+
+<!-- 🛠 MAINTENANCE MODAL (SERVER OFF) -->
+<div id="maintenanceModal" class="modal" style="background:rgba(0,0,0,1); z-index: 10000;">
+    <div style="text-align:center; width: 80%;">
+        <div style="font-size:60px; margin-bottom:20px; animation: spin-slow 4s infinite linear;">⚙️</div>
+        <h2 style="color:#e91e63; margin:0 0 10px 0; text-transform:uppercase; letter-spacing:1px;">Under Maintenance</h2>
+        <p style="color:#aaa; font-size:14px; line-height:1.6;">
+            We are currently upgrading our servers to provide you a better experience.<br>
+            Please check back later.
+        </p>
+        <div style="margin-top:20px; font-size:12px; color:#555;">Estimated time: <span id="maintenanceTime" style="color:#fff;">Soon</span></div>
+    </div>
+</div>
+
+<div id="paymentOverlay">
+    <div class="pg-container">
+        <div class="pg-search-bar"><span>🏠</span><span style="font-size: 12px; color: #aaa;">pay.mangotopup.com</span><span onclick="window.closePaymentGateway()" style="cursor:pointer">✖</span></div>
+        <div id="methodScreen" style="width:100%">
+            <div class="pg-profile-pic" id="payProfilePic">U</div><div class="pg-profile-name" style="text-align:center" id="payProfileName">Player ID</div><div class="pg-section-header">মোবাইল ব্যাংকিং</div>
+            <div class="pg-method-btn" onclick="window.showMethodDetails('bkash')"><div class="pg-logo-text"><span style="color:#e2136e">b</span><span style="color:#000">Kash</span></div></div>
+            <div class="pg-method-btn" onclick="window.showMethodDetails('nagad')"><div class="pg-logo-text"><span style="background:#ec1c24; color:white; padding:0 5px; border-radius:4px; font-size:18px;">নগদ</span></div></div>
+            <div class="pg-method-btn" onclick="window.showMethodDetails('upay')"><div class="pg-logo-text"><span style="color:#0082c5">Upay</span></div></div>
+            <button onclick="window.openDepositHistory()" style="width:100%; padding:12px; background:#444; color:white; border:none; border-radius:8px; margin-top:10px; cursor:pointer;">View Deposit History</button>
+        </div>
+        <div id="paymentDetailsScreen" style="display:none; width:100%">
+            <div class="pg-back-btn" onclick="window.pgGoBack()">⬅ Back</div>
+            <div id="pgCard" class="pg-payment-card pg-bkash-theme">
+                <div style="text-align:center; font-weight:bold; margin-bottom:15px">Deposit Request</div>
+                <input type="number" id="depositAmountInput" class="pg-input-field" placeholder="Amount">
+                <input type="text" id="depositTrxInput" class="pg-input-field" placeholder="Transaction ID">
+                <ul class="pg-instruction-list">
+                    <li>*247# ডায়াল করে আপনার <span id="pgMethodName">bKash</span> মেনুতে যান।</li>
+                    <li>"<span class="pg-yellow-text">Send Money</span>" অপশনটি বাছুন।</li>
+                    <li>প্রাপক নম্বর: <div style="background:#000; padding:10px; border-radius:5px; margin:10px 0; border:1px dashed #aaa; display:flex; justify-content:space-between; align-items:center;"><span id="pgTargetNumber" style="font-size:18px; font-weight:bold; color:#fff">Loading...</span><button onclick="window.copyPaymentNumber()" style="background:#28a745; border:none; color:white; padding:5px 10px; border-radius:3px; cursor:pointer;">COPY</button></div></li>
+                    <li>প্রাপ্ত <span class="pg-yellow-text">Transaction ID</span> উপরের বক্সে দিন।</li>
+                </ul>
+                <button class="pg-verify-btn" onclick="window.submitDepositRequest()">SUBMIT REQUEST</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TELEGRAM BUTTON -->
+<div class="telegram-float-btn" onclick="window.openTelegramSupport()">
+    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.2-.08-.06-.19-.04-.27-.02-.11.02-1.93 1.23-5.46 3.62-.51.35-.98.52-1.4.51-.46-.01-1.35-.26-2.01-.48-.81-.27-1.44-.42-1.38-.88.03-.24.37-.49 1.02-.75 4.02-1.75 6.7-2.91 8.05-3.48 3.83-1.6 4.62-1.88 5.12-1.89.11 0 .36.03.52.17.13.12.17.28.19.44 0 .09.01.37.01.44z"/></svg>
+</div>
+
+<!-- CHAT UI -->
+<div class="chat-float-btn" onclick="window.toggleChat()">💬</div>
+<div class="chat-window" id="gameChat">
+    <div class="chat-header">
+        <div class="chat-tabs"><div id="btnGlobal" class="c-tab active" onclick="window.switchTab('global')">Global</div><div id="btnAdmin" class="c-tab" onclick="window.switchTab('admin')">Admin Support</div></div>
+        <span onclick="window.toggleChat()" style="cursor:pointer">✖</span>
+    </div>
+    <div id="chatMsgsGlobal" class="chat-msgs"></div>
+    <div id="chatMsgsAdmin" class="chat-msgs" style="display:none"><div style="text-align:center; color:#555; font-size:12px; margin-top:20px">Chat directly with Admin.</div></div>
+    <div class="chat-inp-area"><input type="text" class="chat-inp" id="chatInp" placeholder="Type message..."><button class="chat-send" onclick="window.sendChat()">➤</button></div>
+</div>
+
+<!-- ANIMATION SCRIPT -->
+<script>
+    const canvas = document.getElementById("authCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    
+    function initAnim() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        particles = [];
+        for(let i=0; i<50; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                r: Math.random() * 2 + 1,
+                d: Math.random() * 50
+            });
+        }
+    }
+
+    function drawAnim() {
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "rgba(233, 30, 99, 0.6)";
+        ctx.beginPath();
+        for(let i=0; i<particles.length; i++) {
+            let p = particles[i];
+            ctx.moveTo(p.x, p.y);
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI*2, true);
+            p.y -= 0.5;
+            if(p.y < -10) p.y = canvas.height + 10;
+        }
+        ctx.fill();
+        requestAnimationFrame(drawAnim);
+    }
+
+    initAnim();
+    drawAnim();
+    window.addEventListener('resize', initAnim);
+</script>
+
+<!-- FIREBASE & LOGIC -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, updatePassword, updateEmail, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getDatabase, ref, set, update, onValue, get, runTransaction, push, query, limitToLast, onChildAdded, onValue as onValueOnce } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+    import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBAAYGAYRUZRuXoDePOtLRHr2co_JdVCSw",
+      authDomain: "aviator-beat.firebaseapp.com",
+      databaseURL: "https://aviator-beat-default-rtdb.firebaseio.com",
+      projectId: "aviator-beat",
+      storageBucket: "aviator-beat.firebasestorage.app",
+      messagingSenderId: "252511020172",
+      appId: "1:252511020172:web:58a21ed1e4f01f6f7147a9",
+      measurementId: "G-CQNHMBLVJT"
+    };
+    
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+    const storage = getStorage(app);
+
+    // 🔥 GLOBAL VARS & CONFIG
+    const CURRENT_APP_VERSION = "1.0.5"; 
+    let currentUser = null, balance = 0, userId = null, adminNextCrash = null;
+    let currentUserPhone = ""; 
+    let currentUserProfilePicUrl = null; 
+    let lastRoundStats = { crashPoint: 'N/A', winners: 0 }; 
+    let telegramLink = "https://t.me/"; 
+    
+    let myReferralCode = "", myReferralCount = 0, myReferralEarn = 0;
+    let currentPaymentMethod = "bkash", selectedWithdrawMethod = "bkash"; 
+    let adminMinDeposit = 300, adminMinWithdraw = 1000, activeChatTab = 'global'; 
+    let adminPaymentNumbers = { bkash: "", nagad: "", upay: "" };
+    
+    let unbanFee = 100, unbanNumber = "";
+    const UNBAN_COOLDOWN = 86400000;
+    const WITHDRAW_COOLDOWN = 86400000;
+    const MAX_WITHDRAWALS = 2;
+    const HIGH_WIN_THRESHOLD = 20.00;
+
+    let bettingCountdown = 10;
+    let bettingTimerInterval = null;
+    let isVIP = false;
+
+    let autoCashoutConfig = { 1: { target: 2.00, active: true }, 2: { target: 3.00, active: true } };
+
+    window.toggleAutoCashout = (id) => {
+        const btn = document.getElementById(`autoCashoutBtn${id}`);
+        const inp = document.getElementById(`autoCashoutInp${id}`);
+        if (autoCashoutConfig[id].active) {
+            autoCashoutConfig[id].active = false;
+            btn.innerText = "OFF"; btn.className = "btn-autooff"; inp.disabled = false;
+        } else {
+            const newTarget = parseFloat(inp.value);
+            if (isNaN(newTarget) || newTarget < 1.01) { alert("Auto Cashout multiplier must be 1.01 or higher."); return; }
+            autoCashoutConfig[id].target = newTarget;
+            autoCashoutConfig[id].active = true;
+            btn.innerText = "ON"; btn.className = "btn-autoon"; inp.disabled = false;
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        [1, 2].forEach(id => {
+            const btn = document.getElementById(`autoCashoutBtn${id}`);
+            const inp = document.getElementById(`autoCashoutInp${id}`);
+            if (btn && inp) {
+                btn.innerText = autoCashoutConfig[id].active ? "ON" : "OFF";
+                btn.className = autoCashoutConfig[id].active ? "btn-autoon" : "btn-autooff";
+            }
+        });
+    });
+
+    // 🔥 VERSION & UPDATE LOGIC
+    function compareVersions(current, latest) {
+        const v1 = current.split('.').map(Number);
+        const v2 = latest.split('.').map(Number);
+        for (let i = 0; i < 3; i++) {
+            if (v2[i] > v1[i]) return 1; if (v2[i] < v1[i]) return -1;
+        }
+        return 0;
+    }
+
+    window.addEventListener('offline', () => { document.getElementById('offlineOverlay').style.display='flex'; if (auth.currentUser) { window.doLogout(true); alert("⚠️ Network Connection Lost."); } });
+    window.addEventListener('online', () => { document.getElementById('offlineOverlay').style.display='none'; if (userId === null) location.reload(); });
+
+    const planeSound = new Audio('https://www.soundjay.com/transportation/sounds/jet-plane-cabin-2.mp3'); planeSound.loop = true; planeSound.volume = 0.8;
+    const planeFlySound = new Audio('https://www.soundjay.com/transportation/sounds/jet-pass-by-4.mp3'); planeFlySound.loop = false; planeFlySound.volume = 0.5;
+    document.body.addEventListener('click', () => { if(planeSound.paused && gameState !== 'FLYING') { planeSound.play().then(() => { planeSound.pause(); planeFlySound.play().then(()=>planeFlySound.pause()).catch(()=>{}); }).catch((e)=>{}); } }, { once: true });
+
+    onValue(ref(db, 'admin/notice'), (s) => document.getElementById('noticeText').innerText = s.val() || "স্বাগতম!");
+    onValue(ref(db, 'admin/telegram_link'), (s) => { if(s.exists()) telegramLink = s.val(); });
+    window.openTelegramSupport = () => window.open(telegramLink, '_blank');
+
+    // 🔥 APP UPDATE & MAINTENANCE LISTENER
+    onValue(ref(db, 'admin/app_version'), (snapshot) => {
+        const data = snapshot.val();
+        
+        // যদি ডাটা না থাকে বা আপডেট সিস্টেম বন্ধ (isActive: false) থাকে
+        if (!data || data.isActive !== true) {
+            document.getElementById('updateModal').style.display = 'none';
+            return;
+        }
+
+        const latestVersion = data.version || "1.0.0";
+        const downloadUrl = data.url || "#";
+        const msg = data.message || "New features added. Please update.";
+        const isForce = data.force_update === true;
+
+        if (compareVersions(CURRENT_APP_VERSION, latestVersion) > 0) {
+            document.getElementById('newVersionNumber').innerText = latestVersion;
+            document.getElementById('downloadLink').href = downloadUrl;
+            document.getElementById('updateMessage').innerText = msg;
+            
+            const modal = document.getElementById('updateModal');
+            modal.style.display = 'flex';
+
+            if (isForce) {
+                document.getElementById('laterButton').style.display = 'none';
+                modal.style.pointerEvents = 'auto';
+            } else {
+                document.getElementById('laterButton').style.display = 'block';
+            }
+        } else {
+            document.getElementById('updateModal').style.display = 'none';
+        }
+    });
+
+    onValue(ref(db, 'admin/maintenance'), (s) => {
+        const isOn = s.val(); 
+        if (isOn === true || (typeof isOn === 'object' && isOn.active === true)) {
+            document.getElementById('maintenanceModal').style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.getElementById('maintenanceModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+    });
+
+    onValue(ref(db, 'admin/unban_config'), (s) => {
+        const d = s.val();
+        if(d) { unbanFee = d.fee || 100; unbanNumber = d.number || "01700000000"; if(document.getElementById('adminUnbanFee')) document.getElementById('adminUnbanFee').innerText = unbanFee; if(document.getElementById('adminUnbanNumber')) document.getElementById('adminUnbanNumber').innerText = unbanNumber; }
+    });
+
+    const adminRef = ref(db, 'admin/control');
+    onValue(adminRef, (s) => {
+        const d = s.val();
+        if(d) {
+            if(d.nextPoint) adminNextCrash = parseFloat(d.nextPoint);
+            if(d.forceCrash === true) { localStorage.setItem('admin_force_crash', 'true'); update(adminRef, { forceCrash: false }); }
+            if(d.minDeposit) { adminMinDeposit = parseFloat(d.minDeposit); document.getElementById('depositAmountInput').placeholder = `Amount (Min ${adminMinDeposit})`; }
+            if(d.minWithdraw) { adminMinWithdraw = parseFloat(d.minWithdraw); document.getElementById('widAmount').placeholder = `Amount (Min ${adminMinWithdraw})`; }
+        }
+    });
+    onValue(ref(db, 'admin/payment_info'), (s) => { const d=s.val(); if(d) { adminPaymentNumbers.bkash=d.bkashNumber; adminPaymentNumbers.nagad=d.nagadNumber; adminPaymentNumbers.upay=d.upayNumber; } });
+
+    onAuthStateChanged(auth, (user) => {
+        if (user) {
+            userId = user.uid;
+            document.getElementById('authOverlay').style.display = 'none';
+            document.getElementById('offlineOverlay').style.display = 'none';
+            
+            onValue(ref(db, 'users/' + userId), (s) => {
+                const d = s.val();
+                if(d) {
+                    if (d.forceLogout === true) { update(ref(db, 'users/' + userId), { forceLogout: false }); window.doLogout(); alert("⚠️ Session terminated."); return; }
+                    if (d.isBanned === true) { document.getElementById('banOverlay').style.display='flex'; planeSound.pause(); planeFlySound.pause(); return; } 
+                    document.getElementById('banOverlay').style.display = 'none';
+                    
+                    isVIP = d.isVIP || false;
+                    document.getElementById('leaderBalanceCheckMenu').style.display = isVIP ? 'flex' : 'none';
+                    document.getElementById('lastRoundStatsMenu').style.display = isVIP ? 'flex' : 'none';
+
+                    checkWeeklyBonus(d);
+                    
+                    // MONTHLY INCOME LOGIC
+                    const currentMonth = new Date().getMonth();
+                    if(d.lastMonthIndex !== currentMonth) {
+                        update(ref(db, 'users/' + userId), { monthlyIncome: 0, lastMonthIndex: currentMonth });
+                        document.getElementById('menuMonthlyInc').innerText = "0.00";
+                    } else {
+                        document.getElementById('menuMonthlyInc').innerText = (d.monthlyIncome || 0).toFixed(2);
+                    }
+
+                    balance = d.balance || 0;
+                    myReferralCode = d.referralCode || "---"; myReferralCount = d.referralCount || 0; myReferralEarn = d.referralEarn || 0;
+                    currentUserProfilePicUrl = d.profilePicUrl || null;
+                    currentUserPhone = d.phone || ""; 
+                    
+                    updateUIBalance(); 
+                    updateProfile(d.name, currentUserProfilePicUrl);
+                    currentUser = d.name;
+                    document.getElementById('myRefCode').innerText = myReferralCode;
+                    document.getElementById('sideMenuRefCode').innerText = myReferralCode;
+                    document.getElementById('refCount').innerText = myReferralCount;
+                    document.getElementById('refEarn').innerText = myReferralEarn.toFixed(0);
+                    initAdminChatListener();
+                }
+            });
+
+            // ADMIN NOTIFICATION LISTENER
+            onChildAdded(ref(db, `users/${userId}/notifications`), (snapshot) => {
+                const data = snapshot.val();
+                if (data && !data.read) {
+                    document.getElementById('notifMsgBody').innerText = data.message;
+                    document.getElementById('notificationModal').style.display = 'flex';
+                    update(ref(db, `users/${userId}/notifications/${snapshot.key}`), { read: true });
+                }
+            });
+
+        } else { 
+            document.getElementById('authOverlay').style.display = 'flex'; 
+            if(gameState === 'IDLE') setTimeout(startLoading, 1000); 
+        }
+    });
+
+    function checkWeeklyBonus(userData) {
+        const now = new Date();
+        const day = now.getDay(); 
+        const hour = now.getHours();
+        const lastCalcTime = userData.lastWeeklyBonusTime || 0;
+        const oneWeekAgo = Date.now() - (6 * 24 * 60 * 60 * 1000); 
+
+        if (day === 5 && hour >= 12 && lastCalcTime < oneWeekAgo) {
+            const weeklyNetOutcome = userData.weeklyNetOutcome || 0;
+            let bonusAmount = 0; let msg = "";
+            if (weeklyNetOutcome < 0) { bonusAmount = Math.abs(weeklyNetOutcome) * 0.08; msg = `🎁 সাপ্তাহিক লস বোনাস (৮%)! ৳${bonusAmount.toFixed(2)} যোগ করা হয়েছে!`; } 
+            else if (weeklyNetOutcome > 0) { bonusAmount = weeklyNetOutcome * 0.03; msg = `🎁 সাপ্তাহিক প্রফিট বোনাস (৩%)! ৳${bonusAmount.toFixed(2)} যোগ করা হয়েছে!`; }
+
+            runTransaction(ref(db, 'users/' + userId), (user) => {
+                if (user) {
+                    if (bonusAmount > 0) user.balance = (user.balance || 0) + bonusAmount;
+                    user.weeklyNetOutcome = 0; user.lastWeeklyBonusTime = Date.now();
+                    return user;
+                }
+                return user;
+            }).then(async (res) => {
+                if (res.committed && bonusAmount > 0) alert(msg);
+                if (userData.referredBy) {
+                    let commAmount = 0;
+                    if (weeklyNetOutcome < 0) commAmount = Math.abs(weeklyNetOutcome) * 0.03; 
+                    else if (weeklyNetOutcome > 0) commAmount = weeklyNetOutcome * 0.02; 
+                    if (commAmount > 0) {
+                        try { await runTransaction(ref(db, 'users/' + userData.referredBy), (refUser) => { if (refUser) { refUser.referralEarn = (refUser.referralEarn || 0) + commAmount; refUser.balance = (refUser.balance || 0) + commAmount; return refUser; } return refUser; }); } catch(e) {}
+                    }
+                }
+            });
+        }
+    }
+
+    window.handleProfilePicUpload = async (event) => {
+        if (!userId) { alert("Please log in first."); return; }
+        const file = event.target.files[0];
+        if (!file) return;
+        if (file.size > 500 * 1024) { alert("❌ File size must be less than 500KB."); return; }
+        try {
+            const storageReference = storageRef(storage, `profile_pics/${userId}/${Date.now()}_${file.name}`);
+            await uploadBytes(storageReference, file);
+            const downloadURL = await getDownloadURL(storageReference);
+            await update(ref(db, 'users/' + userId), { profilePicUrl: downloadURL });
+            alert("✅ Uploaded!");
+        } catch (e) { alert("❌ Failed: " + e.message); }
+    };
+
+    window.doSignup = async () => {
+        const n=document.getElementById('regName').value, ph=document.getElementById('regPhone').value, e=document.getElementById('regEmail').value, p=document.getElementById('regPass').value, rc=document.getElementById('regRef').value.trim().toUpperCase();
+        if(!n || !ph || !e || !p) return alert("Fill all fields");
+        try {
+            const uc = await createUserWithEmailAndPassword(auth, e, p);
+            const gc = (n.substring(0,3) + Math.floor(1000 + Math.random() * 9000)).toUpperCase();
+            let ud = { name: n, phone: ph, email: e, balance: 0.00, isBanned: false, referralCode: gc, referralCount: 0, referralEarn: 0, weeklyNetOutcome: 0, lastWeeklyBonusTime: 0, monthlyIncome: 0, lastMonthIndex: new Date().getMonth(), lastPasswordChange: 0, lastEmailChange: 0 };
+            const REFERRAL_BONUS = 50; 
+            if(rc.length > 0) {
+                const rs = await get(ref(db, 'referral_map/' + rc));
+                if(rs.exists()) {
+                    const rid = rs.val();
+                    runTransaction(ref(db, 'users/' + rid), (cd) => { if(cd) { cd.balance = (cd.balance||0) + REFERRAL_BONUS; cd.referralCount = (cd.referralCount||0)+1; cd.referralEarn = (cd.referralEarn||0) + REFERRAL_BONUS; if(!cd.referredUsers) cd.referredUsers = {}; cd.referredUsers[uc.user.uid] = { name: n, uid: uc.user.uid }; } return cd; });
+                    ud.referredBy = rid;
+                }
+            }
+            await set(ref(db, 'users/' + uc.user.uid), ud); await set(ref(db, 'referral_map/' + gc), uc.user.uid);
+            push(ref(db, 'admin_requests/new_signups'), { uid: uc.user.uid, name: n, phone: ph, email: e, timestamp: Date.now(), status: 'new' });
+            alert("Account created successfully!");
+        } catch (err) { alert(err.message); }
+    };
+    window.doLogin = () => signInWithEmailAndPassword(auth, document.getElementById('loginEmail').value, document.getElementById('loginPass').value).catch((e) => alert(e.message));
+    
+    // UPDATED: USE FIREBASE NATIVE PASSWORD RESET
+    window.doForgotPassword = async () => {
+        const email = document.getElementById('forgotEmail').value.trim();
+        if(!email) return alert("Please enter your email.");
+        
+        try {
+            await sendPasswordResetEmail(auth, email);
+            alert("✅ Password reset link sent to your email!\nCheck your Inbox and Spam folder.");
+            window.toggleAuth('login');
+        } catch (error) {
+            if (error.code === 'auth/user-not-found') {
+                alert("❌ No account found with this email.");
+            } else {
+                alert("❌ Error: " + error.message);
+            }
+        }
+    };
+
+    window.doLogout = (noReload = false) => {
+        if (noReload) { userId = null; currentUser = null; document.getElementById('authOverlay').style.display = 'flex'; } 
+        else { signOut(auth).then(() => location.reload()).catch((e) => { if (!navigator.onLine) window.doLogout(true); else alert("Logout Error: " + e.message); }); }
+    };
+    
+    window.toggleAuth = (m) => { 
+        document.getElementById('loginForm').classList.add('hidden'); document.getElementById('signupForm').classList.add('hidden'); document.getElementById('forgotPasswordForm').classList.add('hidden'); 
+        if (m === 'login') document.getElementById('loginForm').classList.remove('hidden');
+        if (m === 'signup') document.getElementById('signupForm').classList.remove('hidden');
+        if (m === 'forgot') document.getElementById('forgotPasswordForm').classList.remove('hidden');
+    };
+
+    window.copyUnbanNum = () => { navigator.clipboard.writeText(unbanNumber).then(() => alert("bKash Number Copied!")); };
+    window.submitUnbanRequest = () => {
+        if(!userId) return alert("User ID not found."); if (!navigator.onLine) return alert("❌ Network required.");
+        const lastUnbanTime = parseInt(localStorage.getItem('lastUnbanRequestTime_' + userId)) || 0;
+        if ((Date.now() - lastUnbanTime) < UNBAN_COOLDOWN) return alert(`⛔ Please wait 24 hours.`);
+        const trx = document.getElementById('unbanTrxInput').value.trim();
+        const device = document.getElementById('unbanDeviceModel').value.trim();
+        const description = document.getElementById('unbanDescription').value.trim();
+        if(!trx) return alert("Enter Trx ID");
+        push(ref(db, 'unban_requests/' + userId), { name: currentUser || "Unknown", phone: unbanNumber, fee: unbanFee, trxId: trx, deviceModel: device, description: description, timestamp: Date.now(), status: 'pending' }).then(() => { alert("✅ Request Submitted!"); localStorage.setItem('lastUnbanRequestTime_' + userId, Date.now()); }).catch(e => alert("Error: " + e.message));
+    };
+
+    let gameState = 'IDLE', multiplier = 1.00, crashPoint = 0, gameLoop = null;
+    let sessionLoss = 0, sessionProfit = 0; 
+    let bets = { 1: { amount: 10.00, active: false, cashed: false, autoCashout: false, autoTarget: 2.00 }, 2: { amount: 20.00, active: false, cashed: false, autoCashout: false, autoTarget: 3.00 } };
+    let fakeBets = [], roundTotalBet=0, roundTotalPaid=0, roundTotalLost=0, roundWinCount=0, roundLostCount=0;
+    const botNames = ["KingBD", "Rana", "Sky", "Pilot", "Dhaka", "Win", "Lucky", "Tiger", "Money", "Pro", "Sadia", "Rohim"];
+
+    const ui = {
+        mult: document.getElementById('multiplier'), plane: document.getElementById('planeArea'), icon: document.getElementById('planeIcon'),
+        hist: document.getElementById('historyBar'), loss: document.getElementById('lossDisp'), profit: document.getElementById('profitDisp'),
+        panels: { 1: { btn: document.getElementById('btn1'), inp: document.getElementById('inp1'), val: document.getElementById('val1'), card: document.getElementById('card1') }, 2: { btn: document.getElementById('btn2'), inp: document.getElementById('inp2'), val: document.getElementById('val2'), card: document.getElementById('card2') } },
+        list: document.getElementById('betsList'), cTotal: document.getElementById('totalBetsCount'), cWin: document.getElementById('winCountDisp'), cLose: document.getElementById('loseCountDisp'),
+        sBet: document.getElementById('totalBetMoney'), sPaid: document.getElementById('totalPaidMoney'), sLost: document.getElementById('totalLostMoney')
+    };
+
+    addHist("1.40x","h-blue"); addHist("2.55x","h-purple");
+
+    function startLoading() {
+        if (gameLoop) clearInterval(gameLoop); if (bettingTimerInterval) clearInterval(bettingTimerInterval);
+        gameState = 'LOADING'; bettingCountdown = 10;
+        ui.mult.innerText = `NEXT ROUND IN ${bettingCountdown}s`; ui.mult.classList.add("loading-text");
+        ui.plane.classList.remove('fly-away'); ui.plane.style.transition='none'; ui.plane.style.width="0%"; ui.plane.style.height="0%"; ui.plane.style.opacity="1"; ui.icon.style.transform="rotate(0deg)";
+        fakeBets=[]; roundTotalBet=0; roundTotalPaid=0; roundTotalLost=0; roundWinCount=0; roundLostCount=0;
+        
+        [1,2].forEach(id=>{ 
+            if(bets[id].active) { 
+                fakeBets.push({isMe:true, name:currentUser||"YOU", amt:bets[id].amount, cashed:false, cm:0, id:id, avatar: currentUserProfilePicUrl}); 
+                roundTotalBet+=bets[id].amount; ui.panels[id].btn.className="main-btn btn-waiting"; ui.panels[id].btn.innerHTML="CANCEL"; ui.panels[id].card.style.borderColor="#28a745";
+                document.getElementById(`autoCashoutInp${id}`).disabled = true; document.getElementById(`autoCashoutBtn${id}`).disabled = true;
+            } 
+        });
+        
+        const BOT_BET_INCREMENTS = 2; let botsAdded = 0;
+        const botBetInterval = setInterval(() => {
+            if (bettingCountdown <= 0) { clearInterval(botBetInterval); return; }
+            if (botsAdded >= BOT_BET_INCREMENTS) return;
+            for(let i=0; i<5; i++) { let a=[20,50,100,500][Math.floor(Math.random()*4)], t=(Math.random()*5)+1.1; fakeBets.push({isMe:false, name:botNames[i + botsAdded * 5], amt:a, target:t, cashed:false, cm:0, avatar: null}); roundTotalBet+=a; }
+            renderList(); botsAdded++;
+        }, 5000 / BOT_BET_INCREMENTS);
+        
+        bettingTimerInterval = setInterval(() => {
+            bettingCountdown--;
+            if (bettingCountdown <= 0) {
+                clearInterval(bettingTimerInterval); clearInterval(botBetInterval); bettingTimerInterval = null;
+                [1,2].forEach(id => { if(bets[id].active && !bets[id].cashed) { ui.panels[id].btn.className = "main-btn btn-orange"; ui.panels[id].btn.innerHTML = `<span class="btn-lbl" style="font-size:10px">CASH OUT</span><span class="live-money">${(bets[id].amount*1.00).toFixed(2)}</span>`; } });
+                startGame();
+            } else { ui.mult.innerText = `NEXT ROUND IN ${bettingCountdown}s`; }
+        }, 1000);
+    }
+
+    function logHighWin(winAmount, multiplier, betAmount) {
+         if (!userId) return;
+         push(ref(db, 'cheater_watch_list/'), { userId: userId, userName: currentUser, multiplier: multiplier.toFixed(2), winAmount: winAmount.toFixed(2), betAmount: betAmount.toFixed(2), timestamp: Date.now(), isSuspicious: multiplier >= 50 }).catch(e => console.error("High Win Logging Failed:", e));
+    }
+
+    function startGame() {
+        gameState='FLYING'; multiplier=1.00; ui.plane.style.transition = 'width 0.1s linear, height 0.1s linear'; ui.mult.classList.remove("loading-text");
+        if(adminNextCrash !== null) { crashPoint = adminNextCrash; } 
+        else { 
+            let s = localStorage.getItem('admin_crash_point'); 
+            if(s) { crashPoint = parseFloat(s); localStorage.removeItem('admin_crash_point'); } 
+            else { 
+                const rand = Math.random();
+                if (rand < 0.35) crashPoint = (Math.random() * 0.5) + 1.00; else if (rand < 0.80) crashPoint = (Math.random() * 4.5) + 1.50; else if (rand < 0.95) crashPoint = (Math.random() * 24.0) + 6.00; else crashPoint = (Math.random() * 20.0) + 30.00;
+            } 
+        }
+        planeSound.currentTime = 0; planeSound.play().catch(e => {}); planeFlySound.currentTime = 0; planeFlySound.play().catch(e => {}); 
+        ui.mult.innerText="1.00x"; ui.mult.classList.remove("crashed-text");
+        gameLoop = setInterval(() => {
+            if(localStorage.getItem('admin_force_crash') === 'true') { localStorage.removeItem('admin_force_crash'); multiplier=crashPoint+0.1; doCrash(); return; }
+            multiplier += 0.005 + (multiplier * 0.003); ui.mult.innerText = multiplier.toFixed(2)+"x";
+            let progress = Math.min((multiplier-1) * 20, 100); let scaledProgress = Math.min(progress, 50);
+            ui.plane.style.width = scaledProgress+"%"; ui.plane.style.height = (scaledProgress * 0.6)+"%"; ui.icon.style.transform = `rotate(-${scaledProgress/8}deg)`;
+            [1,2].forEach(id => { if (bets[id].active && !bets[id].cashed && autoCashoutConfig[id].active && multiplier >= autoCashoutConfig[id].target) { window.handleBtn(id); } });
+            [1,2].forEach(id=>{ if(bets[id].active && !bets[id].cashed) { ui.panels[id].btn.className = "main-btn btn-orange"; ui.panels[id].btn.innerHTML = `<span class="btn-lbl" style="font-size:10px">CASH OUT</span><span class="live-money">${(bets[id].amount*multiplier).toFixed(2)}</span>`; } });
+            updateSimulation(); if(multiplier >= crashPoint) doCrash();
+        }, 20);
+    }
+
+    function doCrash() {
+        planeSound.pause(); planeFlySound.pause(); 
+        clearInterval(gameLoop); gameState='CRASHED'; ui.mult.innerText="FLEW AWAY!"; ui.mult.classList.add("crashed-text"); ui.plane.classList.add('fly-away');
+        addHist(crashPoint.toFixed(2)+"x", crashPoint<2?'h-blue':(crashPoint<10?'h-purple':'h-pink'));
+        let localRoundWinCount = 0;
+        [1,2].forEach(id => { 
+            document.getElementById(`autoCashoutInp${id}`).disabled = false; document.getElementById(`autoCashoutBtn${id}`).disabled = false;
+            if(bets[id].active) {
+                if(!bets[id].cashed) { 
+                    sessionLoss+=bets[id].amount; addToHistoryLog(bets[id].amount, 0, false, crashPoint); 
+                    ui.panels[id].btn.className="main-btn btn-red"; ui.panels[id].btn.innerHTML="LOST"; 
+                    if (userId) { runTransaction(ref(db, 'users/' + userId), (userData) => { if (userData) userData.weeklyNetOutcome = (userData.weeklyNetOutcome || 0) - bets[id].amount; return userData; }); }
+                } else { localRoundWinCount++; }
+                bets[id].active=false; 
+            }
+        });
+        fakeBets.forEach(b => { if(b.cashed) localRoundWinCount++; if(!b.cashed) { roundTotalLost+=b.amt; roundLostCount++; } }); 
+        lastRoundStats.crashPoint = crashPoint.toFixed(2) + 'x'; lastRoundStats.winners = localRoundWinCount;
+        updateStatsUI(); renderList();
+        setTimeout(() => { gameState='IDLE'; ui.mult.innerText="PLACE BET"; ui.mult.classList.remove("crashed-text"); ui.plane.classList.remove('fly-away'); ui.plane.style.width = "0%"; ui.plane.style.height = "0%"; [1,2].forEach(id => { bets[id].active=false; bets[id].cashed=false; resetPanel(id); }); startLoading(); }, 3000); 
+    }
+
+    window.adjBet = (id,v) => { if(!bets[id].active) { let n = bets[id].amount + v; bets[id].amount = Math.min(10000, Math.max(10, n)); updatePanelUI(id); } };
+    window.setBet = (id,v) => { if(!bets[id].active) { bets[id].amount = v; updatePanelUI(id); } };
+    function updatePanelUI(id) { ui.panels[id].inp.value = bets[id].amount.toFixed(2); ui.panels[id].val.innerText = bets[id].amount.toFixed(2) + " BDT"; }
+    
+    window.handleBtn = (id) => {
+        if(document.getElementById('banOverlay').style.display === 'flex') return;
+        const betAmount = bets[id].amount;
+        if(gameState==='IDLE'||gameState==='LOADING') {
+            if(!bets[id].active) {
+                if(betAmount > balance) return alert("No Balance");
+                balance -= betAmount; updateUIBalance();
+                bets[id].active=true; bets[id].cashed=false; ui.panels[id].btn.className="main-btn btn-waiting"; ui.panels[id].btn.innerHTML="CANCEL"; ui.panels[id].card.style.borderColor="#28a745";
+                if(userId) {
+                    runTransaction(ref(db, 'users/' + userId), (userData) => { if (userData && (userData.balance || 0) >= betAmount) { userData.balance = userData.balance - betAmount; return userData; } return undefined; }).then((transactionResult) => {
+                        if(transactionResult.committed) {
+                            let existingBet = fakeBets.find(b => b.isMe && b.id === id);
+                            if (existingBet) existingBet.avatar = currentUserProfilePicUrl; else fakeBets.push({isMe:true, name:currentUser||"YOU", amt:bets[id].amount, cashed:false, cm:0, id:id, avatar: currentUserProfilePicUrl}); 
+                            roundTotalBet+=bets[id].amount; renderList(); 
+                        } else { alert("Bet failed."); bets[id].active=false; resetPanel(id); }
+                    }).catch(e => { console.error("Bet error:", e); });
+                }
+                if(gameState==='IDLE') startLoading();
+            } else if (gameState==='LOADING') { 
+                if(userId) { runTransaction(ref(db, 'users/' + userId), (userData) => { if (userData) userData.balance = (userData.balance || 0) + betAmount; return userData; }).then(() => { balance += betAmount; bets[id].active=false; resetPanel(id); fakeBets = fakeBets.filter(b => !(b.isMe && b.id === id)); roundTotalBet -= betAmount; renderList(); }); }
+            }
+        } else if(gameState==='FLYING' && bets[id].active && !bets[id].cashed) {
+            let win = bets[id].amount * multiplier; const netChange = win - bets[id].amount;
+            sessionProfit += netChange; bets[id].cashed = true; updateStatsUI(); addToHistoryLog(bets[id].amount, win, true, multiplier); 
+            ui.panels[id].btn.className = "main-btn"; ui.panels[id].btn.innerHTML = `<span class="btn-lbl">${multiplier.toFixed(2)}x CASHOUT</span><span class="live-money">${win.toFixed(2)}</span>`;
+            let me = fakeBets.find(b => b.isMe && b.id === id); if(me) { me.cashed=true; me.cm=multiplier; roundTotalPaid+=(me.amt*me.cm); roundWinCount++; }
+            if (multiplier >= HIGH_WIN_THRESHOLD) logHighWin(win, multiplier, bets[id].amount);
+            
+            if(userId) {
+                runTransaction(ref(db, 'users/' + userId), (userData) => { if (userData) { userData.balance = (userData.balance || 0) + win; userData.weeklyNetOutcome = (userData.weeklyNetOutcome || 0) + netChange; userData.monthlyIncome = (userData.monthlyIncome || 0) + win; } return userData;
+                }).then((transactionResult) => { if(transactionResult.committed) { balance += win; updateUIBalance(); renderList(); } });
+            }
+        }
+    };
+    
+    function resetPanel(id) { 
+        ui.panels[id].btn.className="main-btn"; ui.panels[id].btn.innerHTML=`<span class="btn-lbl">BET</span><span class="btn-val">${bets[id].amount.toFixed(2)} BDT</span>`; ui.panels[id].card.style.borderColor="#333"; 
+        document.getElementById(`autoCashoutInp${id}`).disabled = false; document.getElementById(`autoCashoutBtn${id}`).disabled = false;
+        if (autoCashoutConfig[id].active) { document.getElementById(`autoCashoutBtn${id}`).innerText = "ON"; document.getElementById(`autoCashoutBtn${id}`).className = "btn-autoon"; } 
+        else { document.getElementById(`autoCashoutBtn${id}`).innerText = "OFF"; document.getElementById(`autoCashoutBtn${id}`).className = "btn-autooff"; }
+    }
+    
+    function updateSimulation() { fakeBets.forEach(b => { if(!b.isMe && !b.cashed && multiplier >= b.target) { b.cashed=true; b.cm=b.target; roundTotalPaid+=(b.amt*b.target); roundWinCount++; } }); renderList(); }
+    function renderList() {
+        let activeBetters = fakeBets.filter(b => b.isMe); let h = ''; activeBetters.sort((a,b) => (a.isMe ? -1 : (b.isMe ? 1 : (a.cashed && !b.cashed ? -1 : 0))));
+        activeBetters.forEach(b => { 
+            let win = b.cashed ? `<span class="cashed-out">${b.cm.toFixed(2)}x</span>` : (gameState==='CRASHED' ? '<span style="color:#ff4d4d">LOST</span>' : '...'); 
+            const avatarHtml = b.avatar ? `<div class="bet-list-avatar"><img src="${b.avatar}" alt="P"></div>` : `<div class="bet-list-avatar">${b.name.charAt(0).toUpperCase()}</div>`;
+            h += `<div class="bet-row" style="${b.isMe?'background:#1a1a1a;border:1px solid #28a745':''}"><div class="user-col" style="color:${b.isMe?'#4cd137':'#ccc'}">${avatarHtml}${b.name}</div><div class="bet-col">৳${b.amt.toFixed(2)}</div><div class="mult-col">${win}</div></div>`; 
+        });
+        ui.list.innerHTML = h; ui.cTotal.innerText = `(${activeBetters.length})`; ui.cWin.innerText = roundWinCount + " Won"; ui.cLose.innerText = roundLostCount + " Lost"; ui.sBet.innerText = "৳"+roundTotalBet.toFixed(2); ui.sPaid.innerText = "৳"+roundTotalPaid.toFixed(2); ui.sLost.innerText = "৳"+roundTotalLost.toFixed(2);
+    }
+    
+    function updateStatsUI() { ui.loss.innerText = sessionLoss.toFixed(2); ui.profit.innerText = sessionProfit.toFixed(2); }
+    function updateUIBalance() { document.getElementById('balance').innerText = balance.toFixed(2); document.getElementById('widAvailBal').innerText = balance.toFixed(2); }
+    
+    function updateProfile(n, url) { 
+        document.getElementById('menuUserName').innerText = n; const avatarEl = document.getElementById('menuAvatar'); avatarEl.innerHTML = ''; 
+        if (url) { const img = document.createElement('img'); img.src = url; img.alt = n.charAt(0).toUpperCase(); avatarEl.appendChild(img); } else { avatarEl.innerText = n.charAt(0).toUpperCase(); }
+        document.getElementById('payProfileName').innerText = "Player: " + n; document.getElementById('payProfilePic').innerText = n.charAt(0).toUpperCase(); 
+    }
+    
+    window.toggleMenu = () => { let m=document.getElementById('sideMenu'), o=document.getElementById('menuOverlay'); if(m.classList.contains('open')){ m.classList.remove('open'); o.style.display='none'; } else { m.classList.add('open'); o.style.display='block'; } };
+    window.openWithdraw = () => { 
+        document.getElementById('withdrawModal').style.display='flex'; 
+        if(currentUserPhone) { const numField = document.getElementById('widNumber'); numField.value = currentUserPhone; numField.readOnly = true; }
+    }; 
+    window.closeWithdraw = () => { document.getElementById('withdrawModal').style.display='none'; };
+    window.selectWidMethod = (m) => { selectedWithdrawMethod = m; document.getElementById('opt_bkash').classList.remove('active'); document.getElementById('opt_nagad').classList.remove('active'); document.getElementById('opt_' + m).classList.add('active'); };
+    
+    window.submitWithdraw = () => {
+        if (!userId) return alert("Please log in."); if (!navigator.onLine) return alert("❌ Network required.");
+        const a = parseFloat(document.getElementById('widAmount').value), n = document.getElementById('widNumber').value, m = selectedWithdrawMethod;
+        if(!a || a<=0 || !n) return alert("Invalid Input"); if(a > balance) return alert("Insufficient Balance"); if(a < adminMinWithdraw) return alert(`Minimum withdrawal is ${adminMinWithdraw} BDT.`); 
+        const now = Date.now(); const storedData = localStorage.getItem('withdrawalHistory_' + userId); let history = storedData ? JSON.parse(storedData) : { count: 0, startTime: 0 };
+        if (now > history.startTime + WITHDRAW_COOLDOWN) history = { count: 0, startTime: 0 };
+        if (history.count >= MAX_WITHDRAWALS) return alert(`⛔ Daily withdrawal limit reached.`);
+        runTransaction(ref(db, 'users/' + userId), (userData) => { if (userData && (userData.balance || 0) >= a) { userData.balance = userData.balance - a; return userData; } return undefined; 
+        }).then((transactionResult) => {
+            if(transactionResult.committed) {
+                push(ref(db, 'withdrawals/' + userId), { method: m, number: n, amount: a, status: 'pending', timestamp: Date.now() }).then(() => { 
+                    if (history.count === 0) history.startTime = now; history.count += 1; localStorage.setItem('withdrawalHistory_' + userId, JSON.stringify(history));
+                    alert(`✅ Withdraw Request Sent!`); window.closeWithdraw(); window.openWithdrawHistory(); 
+                });
+            } else alert("Withdraw failed.");
+        });
+    };
+    
+    window.openWithdrawHistory = () => { document.getElementById('withdrawHistoryModal').style.display = 'flex'; onValue(ref(db, 'withdrawals/' + userId), (s) => { const d = s.val(), t = document.getElementById('widHistoryBody'); t.innerHTML = ""; if(d) Object.values(d).reverse().forEach(i => { let sc='st-pending', st='Processing...'; if(i.status==='approved'){sc='st-approved';st='Success';} if(i.status==='rejected'){sc='st-rejected';st='Failed';} t.innerHTML+=`<tr><td>${new Date(i.timestamp).toLocaleTimeString()}</td><td>৳${i.amount}</td><td class="${sc}">${st}</td></tr>`; }); else t.innerHTML="<tr><td colspan='3'>No history</td></tr>"; }); };
+    window.openPaymentGateway = () => { document.getElementById('paymentOverlay').style.display='flex'; window.pgGoBack(); }; 
+    window.closePaymentGateway = () => { document.getElementById('paymentOverlay').style.display='none'; };
+    window.showMethodDetails = (m) => { currentPaymentMethod = m; document.getElementById('methodScreen').style.display='none'; document.getElementById('paymentDetailsScreen').style.display='block'; let c=document.getElementById('pgCard'); c.className='pg-payment-card '+(m==='bkash'?'pg-bkash-theme':(m==='nagad'?'pg-nagad-theme':'pg-upay-theme')); document.getElementById('pgMethodName').innerText = m; let t="Not Available"; if(m==='bkash')t=adminPaymentNumbers.bkash; else if(m==='nagad')t=adminPaymentNumbers.nagad; else if(m==='upay')t=adminPaymentNumbers.upay; document.getElementById('pgTargetNumber').innerText = t; };
+    window.pgGoBack = () => { document.getElementById('paymentDetailsScreen').style.display='none'; document.getElementById('methodScreen').style.display='block'; };
+    window.copyPaymentNumber = () => { const n = document.getElementById('pgTargetNumber').innerText; if(n !== 'Loading...') navigator.clipboard.writeText(n).then(() => alert("Number Copied!")); };
+    
+    window.submitDepositRequest = () => { 
+        if (!userId) return alert("লগইন করুন।"); if (!navigator.onLine) return alert("❌ Network required.");
+        let a = parseFloat(document.getElementById('depositAmountInput').value), t = document.getElementById('depositTrxInput').value;
+        if(!a || a <= 0) return alert("Invalid amount"); if(a < adminMinDeposit) return alert(`Minimum deposit is ${adminMinDeposit}`); if(!t) return alert("Enter TrxID");
+        let depositBonus = 0; if (a >= 1000) { depositBonus = 20; } else if (a >= 200) { depositBonus = 5; }
+        let totalAmount = a + depositBonus;
+        push(ref(db, 'deposits/' + userId), { method: currentPaymentMethod, trxId: t, amount: totalAmount.toFixed(2), deposit: a.toFixed(2), bonus: depositBonus.toFixed(2), status: 'pending', timestamp: Date.now() }).then(() => { alert(`Deposit Request Sent! Bonus: ৳${depositBonus}`); window.closePaymentGateway(); window.openDepositHistory(); });
+    };
+
+    window.openDepositHistory = () => { document.getElementById('depositHistoryModal').style.display = 'flex'; document.getElementById('paymentOverlay').style.display='none'; onValue(ref(db, 'deposits/' + userId), (s) => { const d=s.val(), t=document.getElementById('depHistoryBody'); t.innerHTML=""; if(d) Object.values(d).reverse().forEach(i=>{ let sc='st-pending', st='Pending'; if(i.status==='approved'){sc='st-approved';st='Added';} if(i.status==='rejected'){sc='st-rejected';st='Rejected';} t.innerHTML+=`<tr><td>${new Date(i.timestamp).toLocaleTimeString()}</td><td>৳${i.amount}</td><td class="${sc}">${st}</td></tr>`; }); else t.innerHTML="<tr><td colspan='3'>No history</td></tr>"; }); };
+
+    window.toggleChat = () => { const c = document.getElementById('gameChat'); c.style.display = (c.style.display === 'flex') ? 'none' : 'flex'; };
+    window.switchTab = (tab) => { activeChatTab = tab; document.getElementById('btnGlobal').classList.toggle('active', tab==='global'); document.getElementById('btnAdmin').classList.toggle('active', tab==='admin'); document.getElementById('chatMsgsGlobal').style.display = tab==='global'?'flex':'none'; document.getElementById('chatMsgsAdmin').style.display = tab==='admin'?'flex':'none'; };
+    
+    const BANNED_WORDS = ["তোর মারে", "খানকির", "শালার পুত", "চুদ", "সোনা", "বাল", "চ***", "madarchod", "bocachoda", "অ্যাপস বানাইতে", "চেক করব", "তোর নানি চ***", "নানী জামাই", "জামাই", "একাউন্ট হ্যাক করব", "hack", "হ্যাক", "mod", "cheat", "hacker", "হ্যাক করব"]; 
+    window.sendChat = () => {
+        if(!userId) return alert("Login to chat"); if (!navigator.onLine) return alert("❌ Network required.");
+        if(activeChatTab === 'global') { const lastSent = localStorage.getItem('lastChatTime_' + userId); if (lastSent && (Date.now() - lastSent) < 60000) return alert(`Wait...`); }
+        const inp = document.getElementById('chatInp'), msg = inp.value.trim().toLowerCase(); if(!msg) return;
+        if(BANNED_WORDS.some(w => msg.includes(w))) { update(ref(db, 'users/' + userId), { isBanned: true, banReason: "Abusive language" }); alert("⛔ অ্যাকাউন্ট নিষিদ্ধ করা হলো।"); return; }
+        if(activeChatTab === 'global') { push(ref(db, 'game_chat'), { user: currentUser||"Player", msg: inp.value.trim(), time: Date.now() }); localStorage.setItem('lastChatTime_' + userId, Date.now()); }
+        else { push(ref(db, `support_chat/${userId}/messages`), { sender: 'user', msg: inp.value.trim(), time: Date.now() }); }
+        inp.value = "";
+    };
+    onChildAdded(query(ref(db, 'game_chat'), limitToLast(20)), (s) => { const d=s.val(), b=document.getElementById('chatMsgsGlobal'); b.innerHTML+=`<div class="msg-bubble ${d.user===currentUser?'me':''}"><span class="msg-name">${d.user}</span>${d.msg}</div>`; b.scrollTop=b.scrollHeight; });
+    function initAdminChatListener() { onChildAdded(query(ref(db, `support_chat/${userId}/messages`), limitToLast(20)), (s) => { const d=s.val(), b=document.getElementById('chatMsgsAdmin'); b.innerHTML+=`<div class="msg-bubble ${d.sender==='user'?'me':''}"><span class="msg-name">${d.sender==='user'?'You':'Admin'}</span>${d.msg}</div>`; b.scrollTop=b.scrollHeight; }); }
+    
+    window.withdrawReferralEarnings = () => {
+        if (!userId) return alert("লগইন করুন।"); if (!navigator.onLine) return alert("❌ নেটওয়ার্ক প্রয়োজন।"); if (myReferralEarn < 25) return alert(`৳25 এর নিচে উইথড্র করা যাবে না।`);
+        runTransaction(ref(db, 'users/' + userId), (userData) => { if (userData && (userData.referralEarn || 0) >= 25) { userData.balance = (userData.balance || 0) + userData.referralEarn; userData.referralEarn = 0; return userData; } return userData; }).then((r) => { if (r.committed && r.snapshot.val().referralEarn === 0) alert(`✅ সফল!`); });
+    };
+    
+    // UPDATED: ADMIN USER MANAGEMENT + SEE ALL USERS
+    window.openUserManagement = () => { document.getElementById('userManagementModal').style.display = 'flex'; document.getElementById('adminSearchResult').style.display='none'; document.getElementById('adminSearchInput').value=''; document.getElementById('adminMsgInput').value = ''; document.getElementById('allUserListContainer').style.display='none'; };
+    let searchedUserUid = null;
+
+    window.adminSearchUser = () => {
+        const phone = document.getElementById('adminSearchInput').value.trim();
+        if(!phone) return alert("Enter Phone Number");
+        
+        document.getElementById('allUserListContainer').style.display = 'none';
+
+        onValueOnce(ref(db, 'users'), (snapshot) => {
+            const allUsers = snapshot.val();
+            let found = null;
+            if(allUsers) {
+                for (const uid in allUsers) {
+                    if(allUsers[uid].phone === phone) {
+                        found = allUsers[uid];
+                        searchedUserUid = uid;
+                        break;
+                    }
+                }
+            }
+            
+            const resDiv = document.getElementById('adminSearchResult');
+            if(found) {
+                resDiv.style.display = 'block';
+                document.getElementById('adminResultName').innerText = found.name;
+                document.getElementById('adminResultPhone').innerText = found.phone;
+                document.getElementById('adminResultBalance').innerText = found.balance.toFixed(2);
+                document.getElementById('adminResultRefEarn').innerText = (found.referralEarn || 0).toFixed(2);
+            } else {
+                resDiv.style.display = 'none';
+                alert("User Not Found!");
+            }
+        });
+    };
+
+    // 🔥 NEW FUNCTION: SHOW ALL USERS LIST
+    window.adminShowAllUsers = () => {
+        const container = document.getElementById('allUserListContainer');
+        const searchRes = document.getElementById('adminSearchResult');
+        
+        if(container.style.display === 'block') {
+            container.style.display = 'none';
+            return;
+        }
+
+        searchRes.style.display = 'none'; 
+        container.style.display = 'block';
+        container.innerHTML = '<div style="text-align:center; color:#aaa; padding:10px;">Loading users...</div>';
+
+        get(ref(db, 'users')).then((snapshot) => {
+            const users = snapshot.val();
+            container.innerHTML = '';
+
+            if (!users) {
+                container.innerHTML = '<div style="text-align:center; color:#ff4d4d; padding:10px;">No users found.</div>';
+                return;
+            }
+
+            let html = `
+                <table style="width:100%; border-collapse: collapse; font-size:11px; color:#ddd;">
+                    <thead>
+                        <tr style="background:#222; text-align:left;">
+                            <th style="padding:5px;">Name</th>
+                            <th style="padding:5px;">Phone</th>
+                            <th style="padding:5px; text-align:right;">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            Object.entries(users).forEach(([uid, u]) => {
+                const bal = u.balance ? u.balance.toFixed(0) : "0";
+                const ph = u.phone || "N/A";
+                const nm = u.name || "Unknown";
+                
+                html += `
+                    <tr style="border-bottom:1px solid #333;">
+                        <td style="padding:5px;">${nm}</td>
+                        <td style="padding:5px; color:#aaa;">${ph}</td>
+                        <td style="padding:5px; text-align:right; color:#4cd137; font-weight:bold;">৳${bal}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            html += `<div style="text-align:center; padding:5px; color:#aaa; font-size:10px; margin-top:5px;">Total Users: ${Object.keys(users).length}</div>`;
+            container.innerHTML = html;
+
+        }).catch((error) => {
+            container.innerHTML = `<div style="color:red; padding:10px;">Error: ${error.message}</div>`;
+        });
+    };
+
+    window.adminUpdateBalance = (action, type) => {
+        if(!searchedUserUid) return;
+        const amount = parseFloat(document.getElementById('adminAmountInput').value);
+        if(!amount || amount <= 0) return alert("Invalid Amount");
+        
+        runTransaction(ref(db, 'users/' + searchedUserUid), (userData) => {
+            if(userData) {
+                if(type === 'main') {
+                    if(action === 'add') userData.balance = (userData.balance || 0) + amount;
+                    if(action === 'deduct') userData.balance = (userData.balance || 0) - amount;
+                } else if(type === 'ref') {
+                    if(action === 'add') userData.referralEarn = (userData.referralEarn || 0) + amount;
+                    if(action === 'deduct') userData.referralEarn = (userData.referralEarn || 0) - amount;
+                }
+            }
+            return userData;
+        }).then(() => {
+            alert("Updated Successfully!");
+            window.adminSearchUser(); 
+            document.getElementById('adminAmountInput').value = "";
+        }).catch(e => alert("Error: " + e.message));
+    };
+
+    window.adminSendMessage = () => {
+        if(!searchedUserUid) return alert("Search a user first!");
+        const msg = document.getElementById('adminMsgInput').value.trim();
+        if(!msg) return alert("Enter a message.");
+
+        push(ref(db, `users/${searchedUserUid}/notifications`), {
+            message: msg,
+            timestamp: Date.now(),
+            read: false
+        }).then(() => {
+            alert("✅ Notification Sent Successfully!");
+            document.getElementById('adminMsgInput').value = "";
+        }).catch(e => alert("Error sending message: " + e.message));
+    };
+
+    // PUBLIC PLAYER SEARCH
+    window.openSearchPlayerModal = () => {
+        document.getElementById('searchPlayerModal').style.display = 'flex';
+        document.getElementById('publicPlayerResult').style.display = 'none';
+        document.getElementById('publicPlayerSearchInput').value = '';
+    };
+
+    window.searchPublicPlayer = () => {
+        const queryText = document.getElementById('publicPlayerSearchInput').value.trim();
+        if (!queryText) return alert("Please enter a Name or Game ID.");
+
+        get(ref(db, 'users')).then((snapshot) => {
+            const users = snapshot.val();
+            let foundUser = null;
+
+            if (users) {
+                for (const uid in users) {
+                    const u = users[uid];
+                    if (
+                        (u.name && u.name.toLowerCase() === queryText.toLowerCase()) || 
+                        (u.referralCode && u.referralCode === queryText.toUpperCase())
+                    ) {
+                        foundUser = u;
+                        break;
+                    }
+                }
+            }
+
+            const resDiv = document.getElementById('publicPlayerResult');
+            
+            if (foundUser) {
+                resDiv.style.display = 'block';
+                document.getElementById('searchResName').innerText = foundUser.name;
+                document.getElementById('searchResId').innerText = foundUser.referralCode || "N/A";
+                
+                const avatarEl = document.getElementById('searchResAvatar');
+                avatarEl.innerHTML = '';
+                if (foundUser.profilePicUrl) {
+                    const img = document.createElement('img');
+                    img.src = foundUser.profilePicUrl;
+                    img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'cover'; img.style.borderRadius = '50%';
+                    avatarEl.appendChild(img);
+                } else {
+                    avatarEl.innerText = foundUser.name.charAt(0).toUpperCase();
+                }
+                document.getElementById('searchResJoinDate').innerText = "Active Player"; 
+
+            } else {
+                resDiv.style.display = 'none';
+                alert("❌ Player not found!");
+            }
+        }).catch((error) => {
+            alert("Error searching: " + error.message);
+        });
+    };
+
+    window.openPasswordChange = () => { document.getElementById('passwordChangeModal').style.display = 'flex'; document.getElementById('currentPasswordInput').value = ''; document.getElementById('newPasswordInput').value = ''; };
+    window.submitPasswordChange = async () => {
+        const user = auth.currentUser; if (!user) return window.doLogout();
+        
+        const now = Date.now();
+        const lastChange = await get(ref(db, 'users/' + userId + '/lastPasswordChange')).then(s => s.val() || 0);
+        if (now - lastChange < (7 * 24 * 60 * 60 * 1000)) return alert("⚠️ You can only change password once every 7 days.");
+
+        const currentPass = document.getElementById('currentPasswordInput').value, newPass = document.getElementById('newPasswordInput').value;
+        if (newPass.length < 6) return alert("❌ New password must be at least 6 characters."); 
+        
+        try { 
+            await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPass)); 
+            await updatePassword(user, newPass); 
+            await update(ref(db, 'users/' + userId), { lastPasswordChange: now }); 
+            alert("✅ Password changed!"); document.getElementById('passwordChangeModal').style.display = 'none'; window.doLogout(); 
+        } catch (error) { alert("❌ Failed to change password."); }
+    };
+
+    window.openEmailChange = () => { document.getElementById('emailChangeModal').style.display = 'flex'; document.getElementById('emailChangePass').value=''; document.getElementById('emailChangeNew').value=''; };
+    window.submitEmailChange = async () => {
+        const user = auth.currentUser; if (!user) return window.doLogout();
+        
+        const now = Date.now();
+        const lastChange = await get(ref(db, 'users/' + userId + '/lastEmailChange')).then(s => s.val() || 0);
+        if (now - lastChange < (4 * 24 * 60 * 60 * 1000)) return alert("⚠️ You can only change email once every 4 days.");
+
+        const pass = document.getElementById('emailChangePass').value;
+        const newEmail = document.getElementById('emailChangeNew').value;
+        if(!pass || !newEmail) return alert("Fill all fields");
+        
+        try {
+            await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, pass));
+            await updateEmail(user, newEmail);
+            await update(ref(db, 'users/' + userId), { email: newEmail, lastEmailChange: now }); 
+            alert("✅ Email Updated Successfully!");
+            document.getElementById('emailChangeModal').style.display = 'none';
+        } catch(e) { alert("❌ Failed: " + e.message); }
+    };
+
+    window.openLastRoundStats = () => { if (!isVIP) return alert("❌ Access Denied"); document.getElementById('lastRoundStatsModal').style.display = 'flex'; document.getElementById('statCrashPoint').innerText = lastRoundStats.crashPoint; document.getElementById('statCashedPlayers').innerText = lastRoundStats.winners; };
+
+    window.openReferralModal = () => {
+        document.getElementById('referralModal').style.display='flex'; if (!userId) return;
+        get(ref(db, 'users/' + userId + '/referredUsers')).then(async (snapshot) => {
+            const referred = snapshot.val(); const listEl = document.getElementById('referredUserList'); let html = '';
+            if (referred) { for (const u of Object.values(referred)) { try { const s = await get(ref(db, 'users/' + u.uid)); html += `<div class="referred-user-item"><span>${u.name}</span><span class="referred-user-balance">Balance: ৳${s.val() ? s.val().balance.toFixed(2) : 'N/A'}</span></div>`; } catch (e) {} } }
+            if(html === '') html = '<div style="color:#aaa; text-align:center; padding:10px;">No referrals yet.</div>';
+            listEl.innerHTML = html;
+        });
+    }; 
+    window.closeReferralModal = () => document.getElementById('referralModal').style.display='none';
+    window.copyRefCode = () => navigator.clipboard.writeText(myReferralCode).then(() => alert("Copied!"));
+    window.openHistoryModal = () => { document.getElementById('historyModal').style.display='flex'; renderHistoryTable(); }; window.closeHistoryModal = () => document.getElementById('historyModal').style.display='none';
+    
+    function addToHistoryLog(bet, win, isWin, mult) { 
+        let h = JSON.parse(localStorage.getItem('myGameHistory_'+userId) || "[]"); 
+        h.unshift({ time: new Date().toLocaleTimeString(), bet, win, isWin, mult: mult ? mult.toFixed(2) : '---' }); 
+        if(h.length>50) h.pop(); localStorage.setItem('myGameHistory_'+userId, JSON.stringify(h)); 
+    }
+    function renderHistoryTable() { 
+        let h = JSON.parse(localStorage.getItem('myGameHistory_'+userId) || "[]"), t = document.getElementById('historyListBody'); 
+        t.innerHTML = h.length ? "" : "<tr><td colspan='4'>No history</td></tr>"; 
+        h.forEach(x => t.innerHTML += `<tr><td>${x.time}</td><td>৳${x.bet}</td><td><span style="font-weight:bold; color:${x.isWin?'#4cd137':'#ff4d4d'}">${x.mult}x</span></td><td style="color:${x.isWin?'#4cd137':'#ff4d4d'}">${x.isWin?'+৳'+x.win.toFixed(2):'LOST'}</td></tr>`); 
+    }
+    function addHist(t,c) { let d=document.createElement('div'); d.className=`hist-pill ${c}`; d.innerText=t; ui.hist.prepend(d); if(ui.hist.children.length>20) ui.hist.lastChild.remove(); }
+</script>
+</body>
+</html>
